@@ -35,5 +35,9 @@
   "extension/worker.js",
   "extension/codex.js",
   "extension/plan-worker.js",
-  "extension/plan-panel.js"
+  "extension/plan-panel.js",
+  "extension/provider-panel.js",
+  "extension/provider-read.js",
+  "extension/provider-watch.js",
+  "extension/provider-worker.js"
 ]

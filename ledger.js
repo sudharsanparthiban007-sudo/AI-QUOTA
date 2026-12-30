@@ -6,7 +6,8 @@ export const number=v=>Number.isFinite(v)&&v>=0&&v<=1e12
 export const name=v=>typeof v==='string'&&/^[\p{L}\p{N}][\p{L}\p{N} ._:/@+-]{0,79}$/u.test(v)
 export const date=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)&&!isNaN(Date.parse(v))&&new Date(v).toISOString().startsWith(v)
 export const one=(...list)=>v=>list.includes(v)
-export const metrics=['Messages','Credits','Tokens','Generation','Edit','Upload','Analysis','Percent','5-hour','Weekly']
+const windows={'5-hour':['Codex'],Weekly:['Codex','Gemini'],Current:['Gemini']}
+export const metrics=['Messages','Credits','Tokens','Generation','Edit','Upload','Analysis','Percent',...Object.keys(windows)]
 export const rules={
  Account:{plan:name,enabled:v=>typeof v==='boolean'},
  Usage:{metric:one(...metrics),quantity:v=>number(v)&&v>0&&Number.isInteger(v)},
@@ -18,8 +19,8 @@ export function validate(r){
  !providers.includes(r.provider)||![r.account,r.model,r.profile].every(name)||!one('Manual','Observed','Estimated','Verified')(r.source))throw Error('Invalid record')
  const keys=['kind','id','time','provider','account','model','profile','source',...Object.keys(schema)]
  if(Object.keys(r).some(k=>!keys.includes(k))||Object.entries(schema).some(([k,f])=>!f(r[k])))throw Error('Invalid fields')
- if(['5-hour','Weekly'].includes(r.metric)&&(r.kind!=='Quota'||r.provider!=='Codex'))throw Error('Invalid shared quota')
- if(r.kind==='Quota'&&['Percent','5-hour','Weekly'].includes(r.metric)&&(r.limit!==100||r.used>100))throw Error('Invalid percentage')
+ if(Object.hasOwn(windows,r.metric)&&(r.kind!=='Quota'||!windows[r.metric].includes(r.provider)))throw Error('Invalid shared quota')
+ if(r.kind==='Quota'&&(r.metric==='Percent'||Object.hasOwn(windows,r.metric))&&(r.limit!==100||r.used>100))throw Error('Invalid percentage')
  return r
 }
 export function record(fields,source='Manual'){

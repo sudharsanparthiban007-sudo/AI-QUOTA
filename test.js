@@ -468,3 +468,29 @@ test('extension dispatch and hosted panel show remaining, countdown and stale re
  await new Promise(r=>setImmediate(r))
  assert.match(text(),/Refresh after reset/)
 })
+
+function readUsage(url,items,now=Date.now()){
+ const anchors=items.map(([label,text])=>({textContent:label,parentElement:{innerText:text},getClientRects:()=>[1],checkVisibility:()=>true}))
+ return runInNewContext(readFileSync('extension/provider-read.js','utf8')+'\nreadProvider()',{location:new URL(url),document:{querySelectorAll:()=>anchors},Date:class extends Date{static now(){return now}}})
+}
+async function saveUsage(msg){
+ const saved={desktop:true},chrome={runtime:{id:'test',getURL:p=>'ext://test/'+p,onMessage:{addListener:f=>chrome.send=f}},storage:{local:{get:async()=>saved,set:async o=>Object.assign(saved,o)}}}
+ runInNewContext(readFileSync('extension/provider-worker.js','utf8'),{chrome,crypto,URL,retry(){}})
+ const popup={id:'test',url:chrome.runtime.getURL('popup.html')}
+ assert.equal(chrome.send(msg,{origin:'https://example.com'},()=>{}),undefined)
+ for(let i=0;i<2;i++)assert.ok(await new Promise(resolve=>{if(!chrome.send(msg,popup,resolve))resolve(false)}))
+ const rows=Object.keys(saved).filter(k=>k.startsWith('send:')).map(k=>observation(saved[k]))
+ assert.equal(rows.length,msg.rows.length)
+ return rows
+}
+test('Gemini Usage handles year rollover, true zero and ambiguous text',async()=>{
+ const url='https://gemini.google.com/usage?pli=1'
+ const items=[['Current usage','Current usage 0% used Resets at 6:16 PM'],['Weekly limit','Weekly limit Resets Jan 5 at 11:16 PM 10% left']]
+ const m=readUsage(url,items,+new Date(2026,11,30,10))
+ assert.equal(m.rows[0].used,0)
+ assert.equal(m.rows[1].reset,+new Date(2027,0,5,23,16))
+ assert.equal(readUsage('https://gemini.google.com/app',items),null)
+ assert.equal(readUsage(url,[['Weekly limit','0% used 40% used']]).status,'unsupported')
+ const rows=await saveUsage(readUsage(url,items))
+ assert.match(JSON.stringify(report(rows).alerts),/90% alert/)
+})

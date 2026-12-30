@@ -24,7 +24,7 @@ for(const [provider,origin] of Object.entries({ChatGPT:'https://chatgpt.com/*',C
   try{
    if(toggle.checked&&provider!=='ChatGPT'&&!await chrome.permissions.request({origins:[origin]}))throw Error()
    if((await chrome.scripting.getRegisteredContentScripts({ids:[id]})).length)await chrome.scripting.unregisterContentScripts({ids:[id]})
-   if(toggle.checked)await chrome.scripting.registerContentScripts([{id,matches:[origin],js:['scan.js','watch.js'],runAt:'document_idle'}])
+   if(toggle.checked)await chrome.scripting.registerContentScripts([{id,matches:[origin],js:['Gemini'].includes(provider)?['provider-read.js','provider-watch.js']:['scan.js','watch.js'],runAt:'document_idle'}])
    else if(provider!=='ChatGPT')await chrome.permissions.remove({origins:[origin]})
    await chrome.storage.local.set({[key]:toggle.checked})
    document.getElementById('state').textContent='Saved. Reload the provider tab.'
@@ -37,7 +37,7 @@ chrome.storage.local.get('planEnabled').then(data=>plan.checked=data.planEnabled
 plan.onchange=()=>chrome.storage.local.set({planEnabled:plan.checked})
 document.getElementById('forget').onclick=async()=>{
  if(confirm('Clear browser quota history? Desktop records and pending deliveries are separate.')){
-  await chrome.storage.local.remove('planHistory')
+  await chrome.storage.local.remove(['planHistory','quotaGemini'])
   document.getElementById('state').textContent='Cleared. Pause tracking to stop new readings.'
  }
 }

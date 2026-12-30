@@ -1,4 +1,4 @@
-if(typeof importScripts==='function')importScripts('plan-worker.js')
+if(typeof importScripts==='function')importScripts('plan-worker.js','provider-worker.js')
 const site='https://limitly-rho.vercel.app/'
 const storage=chrome.storage.local
 
@@ -14,6 +14,7 @@ async function record(id){
  else await chrome.action.setBadgeText({text:''})
 }
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
+ if(message?.type==='provider-snapshot')return
  const {id,provider,metric,used}=message
  const popup=sender.url&&sender.url===chrome.runtime.getURL('popup.html')&&sender.id===chrome.runtime.id
  const allowed=({'https://claude.ai':'Claude','https://chatgpt.com':'ChatGPT','https://gemini.google.com':'Gemini'})[sender.origin]
@@ -65,5 +66,9 @@ chrome.alarms.onAlarm.addListener(a=>{if(a.name==='retry')retry()})
 chrome.runtime.onStartup.addListener(retry)
 chrome.runtime.onInstalled.addListener(async details=>{
  if(details.previousVersion?.startsWith('1.'))await storage.set({desktop:true})
+ if(chrome.scripting){
+  const scripts=await chrome.scripting.getRegisteredContentScripts()
+  for(const {id} of scripts)if(['watchgemini'].includes(id))await chrome.scripting.updateContentScripts([{id,js:['provider-read.js','provider-watch.js']}])
+ }
  await retry()
 })
