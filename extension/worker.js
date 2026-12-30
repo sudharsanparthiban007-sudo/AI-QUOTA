@@ -18,6 +18,16 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
  const {id,provider,metric,used}=message
  const popup=sender.url&&sender.url===chrome.runtime.getURL('popup.html')&&sender.id===chrome.runtime.id
  const allowed=({'https://claude.ai':'Claude','https://chatgpt.com':'ChatGPT','https://gemini.google.com':'Gemini'})[sender.origin]
+ if(message.type==='chat-send'){
+  if(!['Gemini','Claude'].includes(allowed)||sender.frameId!==0||typeof id!=='string'||!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))return
+  const key='activity'+allowed
+  storage.get(key).then(async state=>{
+   if(!state[key])return false
+   await record(id,{provider:allowed,metric:'Messages',quantity:1})
+   return true
+  }).then(reply,()=>reply(false))
+  return true
+ }
  if(popup||provider&&provider===allowed&&sender.frameId===0){
   if(!popup&&provider==='Claude'&&!/^https:\/\/claude\.ai\/settings\/usage\/?([?#].*)?$/.test(sender.url))return
   if(!['ChatGPT','Claude','Gemini'].includes(provider)||metric!=='Percent'||!Number.isFinite(used)||used<0||used>100)return

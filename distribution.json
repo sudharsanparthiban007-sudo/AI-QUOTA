@@ -28,6 +28,7 @@
   "web/app.js",
   "web/style.css",
   "extension/counter.js",
+  "extension/chat-activity.js",
   "extension/dashboard.js",
   "extension/manifest.json",
   "extension/options.html",

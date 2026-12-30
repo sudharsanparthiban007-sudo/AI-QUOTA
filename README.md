@@ -1,4 +1,4 @@
-# Limitly 3.20.0 for Windows
+# Limitly 3.21.0 for Windows
 
 This local-first build uses Node.js 26, SQLite, a Windows .NET Framework helper, and an Edge app window with a browser fallback. It keeps the hosted counter independent. There is no mandatory cloud account. No AI models run locally.
 
@@ -11,6 +11,10 @@ The Windows overview checks the last 1 MiB of each of the six most recently modi
 ## Toolbar credits
 
 In Connection settings enable individual sites under Read credits during normal use. Refresh existing tabs once. The extension looks for explicit English credit balances in header, navigation, and toolbar controls outside chat regions. Missing or conflicting values do not produce a new reading. Stale observations remain dated. No usage tab is opened. This option is separate from visible usage watching.
+
+## Chat activity
+
+Enable Claude and Gemini separately in extension settings, then reload chat tabs. A trusted send gesture and a new user turn are both required. The daily target covers all observed chats. Manual web entries are assigned to ChatGPT. This is an activity count, not a credit balance.
 
 ## Start
 

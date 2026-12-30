@@ -634,3 +634,23 @@ test('media counts require a confirmed send, ignore old images and deduplicate r
  assert.equal(sent.length,3)
  assert.throws(()=>observation({provider:'ChatGPT',metric:'Upload',quantity:21,id:crypto.randomUUID(),time:Date.now()}))
 })
+
+test('optional chat counters require trusted sends and new turns without reading conversation content',()=>{
+ for(const [provider,origin,pathname] of [['Claude','https://claude.ai','/chat/1'],['Gemini','https://gemini.google.com','/app/1']]){
+  const events={},sent=[]
+  let change,n=4
+  const ctx={crypto,location:{origin,pathname},window:{addEventListener:(k,f)=>events[k]=f},document:{querySelectorAll:()=>({length:n})},MutationObserver:class{constructor(f){change=f}observe(){}},chrome:{runtime:{sendMessage:async m=>sent.push(m)}}}
+  runInNewContext(readFileSync('extension/chat-activity.js','utf8'),ctx)
+  const enter={type:'keydown',key:'Enter',isTrusted:true,target:{closest:()=>true}}
+  events.keydown({...enter,shiftKey:true});n++;change()
+  events.keydown({...enter,isTrusted:false});n++;change()
+  events.keydown(enter);change()
+  assert.equal(sent.length,0)
+  n++;change();change()
+  assert.equal(sent.length,1)
+  assert.deepEqual(Object.keys(sent[0]),['type','id'])
+  const body={provider,id:sent[0].id,time:Date.now(),metric:'Messages',quantity:1}
+  assert.equal(observation(body).kind,'Usage')
+  assert.throws(()=>observation({...body,quantity:2}))
+ }
+})

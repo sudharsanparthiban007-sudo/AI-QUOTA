@@ -6,16 +6,16 @@ header,.row{display:flex;align-items:center;justify-content:space-between;gap:10
 <header><span><b>◩</b> Limitly</span><button id=theme>Switch theme</button></header>
 <div class=row><div><h1>AI usage</h1><p>Local activity · Personal targets only</p></div><button class=primary id=add>＋ Log a message</button></div>
 <section id=setup hidden>
-<div class=row><strong style="font-size:18px;letter-spacing:0" id=connection>Connect Limitly v3.20.0</strong>
-<a href="/Limitly-Extension-v3.20.0.zip" download style="color:inherit;font-weight:600">Download extension v3.20.0 (.zip)</a></div>
+<div class=row><strong style="font-size:18px;letter-spacing:0" id=connection>Connect Limitly v3.21.0</strong>
+<a href="/Limitly-Extension-v3.21.0.zip" download style="color:inherit;font-weight:600">Download extension v3.21.0 (.zip)</a></div>
 <details id=guide><summary style="cursor:pointer;margin-top:12px">Set up automatic tracking</summary>
 <ol><li>Extract the ZIP. In Chrome, Brave or Edge, open Extensions and turn on Developer mode.</li>
 <li>Updating? Replace the files in your existing extension folder and click Reload. For a new installation choose Load unpacked and select the folder containing manifest.json.</li>
 <li>Refresh ChatGPT and this page in the same browser profile. The extension saves send times and IDs locally, even when this page is closed.</li></ol>
-<small>Open Limitly on Gemini or Claude Usage, or Antigravity Settings &gt; Usage. For Codex and ChatGPT, visit ChatGPT Usage. Desktop users can enable the optional Windows app connection in extension options.</small></details></section>
+<small>For automatic Claude and Gemini message counts, enable chat activity in extension settings. Open Limitly on Gemini or Claude Usage, or Antigravity Settings &gt; Usage. For Codex and ChatGPT, visit ChatGPT Usage. Desktop users can enable the optional Windows app connection in extension options.</small></details></section>
 <div id=status role=status></div>
 <main><section><h2>Messages today</h2><strong id=total>–</strong> <small id=target></small><progress id=meter hidden></progress><p id=summary></p>
-<form id=settings><label>Daily target <input type=number min=0 max=100000 required id=goal></label> <button>Save</button></form><p>Set 0 to disable. Resets at local midnight.</p></section>
+<p id=byProvider></p><form id=settings><label>Daily target across chats <input type=number min=0 max=100000 required id=goal></label> <button>Save</button></form><p>Set 0 to disable. Resets at local midnight.</p></section>
 <section><div class=row><h2>Last 7 days</h2><small id=weekly></small></div><div id=chart></div></section></main>
 <section style="margin-bottom:20px"><h2>Images today</h2><div id=mediaCounts></div><p>Observed photos sent and generated images. Counts may miss unlabeled images or include restored turns.</p></section>
 <section><div class=row><h2>Recent activity</h2><small>Latest 10</small></div><div id=history></div></section>
@@ -31,7 +31,7 @@ document.body.classList.toggle('dark',localStorage.dark==='true')
 $('theme').onclick=()=>localStorage.dark=document.body.classList.toggle('dark')
 const offline=location.origin!=='http://127.0.0.1:14767'
 if(offline){
- document.querySelector('h1 + p').textContent='Limitly v3.20.0 · This browser only · Manual tracking'
+ document.querySelector('h1 + p').textContent='Limitly v3.21.0 · This browser only · Manual tracking'
  $('help').textContent='Merge a Limitly export from your desktop to add missing messages. Your current target stays unchanged. Export before clearing browser data.'
  $('importData').hidden=false
 }
@@ -56,7 +56,7 @@ $('file').onchange=async()=>{
   const before=ids.size
   for(const {id,time,source,provider,metric,quantity} of events){
    if(typeof id!=='string'||!/^[-a-f0-9]{36}$/.test(id)||!Number.isSafeInteger(time)||time<0||time>Date.now()+60000||!['Manual','Observed'].includes(source))throw Error()
-   if(metric!==undefined&&(provider!=='ChatGPT'||!['Upload','Generation'].includes(metric)||!Number.isInteger(quantity)||quantity<1||quantity>20))throw Error()
+   if(metric!==undefined&&(!(provider==='ChatGPT'&&['Upload','Generation'].includes(metric)||['Gemini','Claude'].includes(provider)&&metric==='Messages'&&quantity===1)||!Number.isInteger(quantity)||quantity<1||quantity>20))throw Error()
    if(!ids.has(id)){data.events.push({id,time,source,...(metric?{provider,metric,quantity}:{})});ids.add(id)}
   }
   data.events.sort((a,b)=>b.time-a.time)
@@ -85,6 +85,7 @@ async function sync(path='/state',body){
  if(saved!==goal){$('goal').value=saved=goal}
  const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i-6);return d})
  const today=events.filter(e=>new Date(e.time).toDateString()===days[6].toDateString())
+ $('byProvider').textContent=['ChatGPT','Claude','Gemini'].map(name=>name+' '+today.filter(e=>(e.provider||'ChatGPT')===name&&(!e.metric||e.metric==='Messages')).length).join(' | ')
  const sum=m=>today.filter(e=>e.metric===m).reduce((s,e)=>s+e.quantity,0)
  $('mediaCounts').textContent=sum('Upload')+' photos sent | '+sum('Generation')+' images generated'
  const counts=days.map(d=>events.filter(e=>(!e.metric||e.metric==='Messages')&&new Date(e.time).toDateString()===d.toDateString()).length)
@@ -120,7 +121,7 @@ if(location.origin==='https://limitly-rho.vercel.app'){
   if(!state)return
   const ready=state==='connected'
   $('connection').textContent=ready?'Extension connected':'Sync paused · Check browser storage and reload'
-  document.querySelector('h1 + p').textContent=ready?'Limitly v3.20.0 · Automatic tracking · This browser only':'Limitly v3.20.0 · Counts pending'
+  document.querySelector('h1 + p').textContent=ready?'Limitly v3.21.0 · Automatic tracking · This browser only':'Limitly v3.21.0 · Counts pending'
   if(ready&&!$('guide').dataset.initialized){
    $('guide').open=false
    $('guide').dataset.initialized='true'

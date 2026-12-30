@@ -1,3 +1,9 @@
+async function releaseSite(provider,origin){
+ if(provider==='ChatGPT')return
+ const keys=['watch','inline','activity'].map(p=>p+provider)
+ const flags=await chrome.storage.local.get(keys)
+ if(!keys.some(k=>flags[k]))await chrome.permissions.remove({origins:[origin]})
+}
 document.querySelector('h1').textContent='Limitly v'+chrome.runtime.getManifest().version
 const box=document.getElementById('desktop')
 chrome.storage.local.get('desktop').then(({desktop})=>{
@@ -26,8 +32,8 @@ for(const [provider,origin] of Object.entries({ChatGPT:'https://chatgpt.com/*',C
    if(toggle.checked&&provider!=='ChatGPT'&&!await chrome.permissions.request({origins:[origin]}))throw Error()
    if((await chrome.scripting.getRegisteredContentScripts({ids:[id]})).length)await chrome.scripting.unregisterContentScripts({ids:[id]})
    if(toggle.checked)await chrome.scripting.registerContentScripts([{id,matches:[origin],js:['Gemini','Claude','Antigravity'].includes(provider)?['provider-read.js','provider-watch.js']:['scan.js','watch.js'],runAt:'document_idle'}])
-   else if(provider!=='ChatGPT'&&!(await chrome.storage.local.get('inline'+provider))['inline'+provider])await chrome.permissions.remove({origins:[origin]})
    await chrome.storage.local.set({[key]:toggle.checked})
+   if(!toggle.checked)await releaseSite(provider,origin)
    document.getElementById('state').textContent='Saved. Reload the provider tab.'
   }catch{toggle.checked=false;await chrome.storage.local.set({[key]:false});document.getElementById('state').textContent='Permission unavailable or registration failed.'}
  }
@@ -43,20 +49,21 @@ document.getElementById('forget').onclick=async()=>{
  }
 }
 
-for(const [name,origin] of Object.entries({ChatGPT:'https://chatgpt.com/*',Claude:'https://claude.ai/*',Gemini:'https://gemini.google.com/*',Antigravity:'https://antigravity.google.com/*'})){
- const key='inline'+name,id=key.toLowerCase(),box=document.createElement('input')
+for(const mode of ['inline','activity'])for(const [name,origin] of Object.entries({ChatGPT:'https://chatgpt.com/*',Claude:'https://claude.ai/*',Gemini:'https://gemini.google.com/*',Antigravity:'https://antigravity.google.com/*'})){
+ if(mode==='activity'&&!['Gemini','Claude'].includes(name))continue
+ const key=mode+name,id=key.toLowerCase(),box=document.createElement('input')
  const line=document.createElement('p'),label=document.createElement('label')
  box.type='checkbox'
- label.append(box,' '+name);line.append(label);document.getElementById('inline').append(line)
+ label.append(box,' '+name);line.append(label);document.getElementById(mode).append(line)
  chrome.storage.local.get(key).then(data=>box.checked=!!data[key])
  box.onchange=async()=>{
   box.disabled=true
   try{
    if(box.checked&&name!=='ChatGPT'&&!await chrome.permissions.request({origins:[origin]}))throw Error()
    if((await chrome.scripting.getRegisteredContentScripts({ids:[id]})).length)await chrome.scripting.unregisterContentScripts({ids:[id]})
-   if(box.checked)await chrome.scripting.registerContentScripts([{id,matches:[origin],js:['credit-label.js'],runAt:'document_idle'}])
+   if(box.checked)await chrome.scripting.registerContentScripts([{id,matches:[origin],js:[mode==='inline'?'credit-label.js':'chat-activity.js'],runAt:'document_idle'}])
    await chrome.storage.local.set({[key]:box.checked})
-   if(!box.checked&&name!=='ChatGPT'&&!(await chrome.storage.local.get('watch'+name))['watch'+name])await chrome.permissions.remove({origins:[origin]})
+   if(!box.checked)await releaseSite(name,origin)
    document.getElementById('state').textContent='Saved. Reload existing tabs.'
   }catch{box.checked=false;await chrome.storage.local.set({[key]:false});document.getElementById('state').textContent='Site permission unavailable.'}
   finally{box.disabled=false}

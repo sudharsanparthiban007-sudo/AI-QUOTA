@@ -3,7 +3,8 @@ import {readFileSync} from 'node:fs'
 import {validId,record,validate} from './ledger.js'
 export function observation(body){
  if(body.quantity!==undefined){
-  if(body.provider!=='ChatGPT'||!['Upload','Generation'].includes(body.metric)||!Number.isInteger(body.quantity)||body.quantity<1||body.quantity>20||Object.keys(body).some(k=>!['id','time','provider','metric','quantity'].includes(k)))throw Error()
+  const supported=body.provider==='ChatGPT'&&['Upload','Generation'].includes(body.metric)||['Gemini','Claude'].includes(body.provider)&&body.metric==='Messages'&&body.quantity===1
+  if(!supported||!Number.isInteger(body.quantity)||body.quantity<1||body.quantity>20||Object.keys(body).some(k=>!['id','time','provider','metric','quantity'].includes(k)))throw Error()
   return validate({...record({kind:'Usage',provider:body.provider,metric:body.metric,quantity:body.quantity},'Observed'),id:body.id,time:body.time})
  }
  if(!validId(body.id)||!Number.isSafeInteger(body.time)||Object.keys(body).some(k=>!['id','time','provider','metric','used','limit','reset'].includes(k)))throw Error()
