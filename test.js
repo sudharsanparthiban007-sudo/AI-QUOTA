@@ -154,3 +154,15 @@ test('ChatGPT capture uses fallback markers, rejects Shift+Enter and deduplicate
   assert.deepEqual(Object.keys(sent[0]),['id'])
  }
 })
+
+import {ledger,record} from './ledger.js'
+test('local ledger rejects unknown fields, bad units and duplicate events, rolls back invalid imports',()=>{
+ const l=ledger(':memory:')
+ const r=record({kind:'Usage',metric:'Messages',quantity:1})
+ assert.equal(l.put(r),1);assert.equal(l.put(r),0)
+ assert.throws(()=>l.put({...r,prompt:'not allowed'}))
+ assert.throws(()=>l.merge([{...r,id:crypto.randomUUID()},{...r,metric:'bad'}]))
+ assert.deepEqual(l.all(),[r])
+ assert.throws(()=>record({kind:'Quota',metric:'Percent',used:120,limit:100,reset:null}))
+ l.close()
+})
