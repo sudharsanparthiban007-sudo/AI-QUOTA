@@ -1,18 +1,21 @@
 {
   "manifest_version": 3,
   "name": "Limitly - ChatGPT counter",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "permissions": [
     "storage",
     "alarms",
-    "nativeMessaging"
+    "nativeMessaging",
+    "activeTab",
+    "scripting"
   ],
   "background": {
     "service_worker": "worker.js"
   },
   "options_page": "options.html",
   "action": {
-    "default_title": "Open Limitly"
+    "default_title": "Open Limitly",
+    "default_popup": "popup.html"
   },
   "content_scripts": [
     {

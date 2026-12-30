@@ -1,0 +1,19 @@
+const $=id=>document.getElementById(id)
+$('open').onclick=()=>chrome.tabs.create({url:'https://limitly-rho.vercel.app/'})
+$('settings').onclick=()=>chrome.runtime.openOptionsPage()
+async function run(preview){
+ try{
+  const [tab]=await chrome.tabs.query({active:true,currentWindow:true})
+  const provider=({'https://chatgpt.com':'ChatGPT','https://claude.ai':'Claude','https://gemini.google.com':'Gemini'})[new URL(tab.url).origin]
+  if(!provider)throw Error('Open ChatGPT, Claude or Gemini. Antigravity requires manual entry.')
+  if(!preview&&!(await chrome.storage.local.get('desktop')).desktop)throw Error('Enable desktop pairing first.')
+  const [{result}]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:scan,args:[provider,preview]})
+  if(!result)throw Error(preview?'No supported draft found.':'Unsupported or ambiguous usage panel. Enter a manual snapshot.')
+  if(preview)return $('result').textContent='Estimated input: '+result.low+'–'+result.high+' tokens. Low confidence, 2–5 UTF-8 bytes per token, draft only.'
+  const ok=await chrome.runtime.sendMessage({provider,...result})
+  $('result').textContent=ok?provider+' · '+result.used+'% used · Observed, queued':'Could not queue observation.'
+ }catch(e){$('result').textContent=e.message}
+}
+$('preview').onclick=()=>run(true)
+$('scan').onclick=()=>run(false)
+chrome.storage.local.get(null).then(data=>$('info').textContent=Object.keys(data).filter(k=>k.startsWith('send:')).length+' awaiting desktop delivery')

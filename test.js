@@ -192,3 +192,16 @@ test('pairing installer has valid syntax and extension uses native transport wit
  assert.equal(m.host_permissions,undefined)
  assert.match(readFileSync('bridge.cmd','utf8'),/native.js/)
 })
+
+test('provider adapters support visible percent only, decimal commas, missing and ambiguous panels, private preview',()=>{
+ const el={getClientRects:()=>[1],checkVisibility:()=>true,getAttribute:key=>({'aria-label':'Session usage','aria-valuenow':'41,5','aria-valuemax':'100'})[key],innerText:'private draft'}
+ let nodes=[el]
+ const ctx={TextEncoder,location:{pathname:'/settings/usage'},document:{querySelector:()=>el,querySelectorAll:()=>nodes}}
+ runInNewContext(readFileSync('extension/scan.js','utf8'),ctx)
+ for(const p of ['Claude','Gemini','ChatGPT']){
+  nodes=[el];assert.equal(ctx.scan(p,false).used,41.5)
+  assert.deepEqual(Object.keys(ctx.scan(p,true)),['low','high'])
+  nodes=[el,el];assert.equal(ctx.scan(p,false),null)
+  nodes=[];assert.equal(ctx.scan(p,false),null)
+ }
+})

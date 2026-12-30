@@ -1,6 +1,6 @@
 const site='https://limitly-rho.vercel.app/'
 const storage=chrome.storage.local
-chrome.action.onClicked.addListener(()=>chrome.tabs.create({url:site}))
+
 
 // The hosted dashboard and optional SQLite mirror consume independent queues.
 async function record(id){
@@ -12,7 +12,15 @@ async function record(id){
  if(desktop)retry()
  else await chrome.action.setBadgeText({text:''})
 }
-chrome.runtime.onMessage.addListener(({id},sender,reply)=>{
+chrome.runtime.onMessage.addListener((message,sender,reply)=>{
+ const {id,provider,metric,used}=message
+ if(sender.url&&sender.url===chrome.runtime.getURL('popup.html')&&sender.id===chrome.runtime.id){
+  if(!['ChatGPT','Claude','Gemini'].includes(provider)||metric!=='Percent'||!Number.isFinite(used)||used<0||used>100)return
+  const key=crypto.randomUUID()
+  storage.set({['send:'+key]:{id:key,time:Date.now(),provider,metric,used,limit:100,reset:null}})
+   .then(()=>{reply(true);retry()},()=>reply(false))
+  return true
+ }
  if(sender.origin!=='https://chatgpt.com'||sender.frameId!==0||
     typeof id!=='string'||!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))return
  record(id).then(()=>reply(true),()=>{
