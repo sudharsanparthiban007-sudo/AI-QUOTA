@@ -234,3 +234,15 @@ test('meter preserves no draft, needs five matching quota samples, measures cove
  assert.equal(accuracy(pairs(rows)).coverage,100)
  assert.equal(accuracy(pairs(rows)).mae,25)
 })
+
+import {report} from './report.js'
+test('reports isolate profiles, warn at threshold and discard expired quota forecasts',()=>{
+ const now=Date.now()
+ const q=record({kind:'Quota',metric:'Credits',used:85,limit:100,reset:now+3600000})
+ const rows=[q,{...q,time:now-120000,used:65},record({kind:'Usage',metric:'Upload',profile:'Team',quantity:3})]
+ const a=report(rows,{metric:'Upload'},now+100)
+ assert.equal(a.quotas[0].remaining,15);assert.ok(a.quotas[0].eta)
+ assert.equal(a.alerts.length,1);assert.equal(a.members.length,2);assert.equal(a.bars.at(-1).value,3)
+ assert.equal(report(rows,{},now+7200000).quotas[0].remaining,null)
+ assert.equal(report(rows,{period:'Monthly'}).bars.length,12)
+})

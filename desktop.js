@@ -1,3 +1,4 @@
+import {report} from './report.js'
 import {predict} from './meter.js'
 import {same} from './economy.js'
 import {estimate} from './economy.js'
@@ -37,6 +38,10 @@ export function desktop(file,port,secret,session){
     if(account&&!account.enabled)return json(false,409)
     if(account)Object.assign(r,{account:account.account,profile:account.profile,model:account.model})
     store.put(r);return json(true)
+   }
+   if(req.url==='/report'){
+    const rows=store.all().filter(r=>['profile','account','provider','model'].every(k=>!body[k]||body[k]===r[k]))
+    return json(report(rows,body))
    }
    if(req.url==='/state')return json(store.all())
    if(req.url==='/meter'){
