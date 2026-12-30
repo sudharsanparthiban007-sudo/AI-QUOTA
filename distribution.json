@@ -13,6 +13,7 @@
   "meter.js",
   "native.js",
   "desktop.js",
+  "team.js",
   "local-quota.js",
   "extension/local-panel.js",
   "extension/credit-label.js",

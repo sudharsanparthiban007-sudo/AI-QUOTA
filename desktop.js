@@ -1,3 +1,4 @@
+import {teamPack,readTeam} from './team.js'
 import {localQuota} from './local-quota.js'
 import {polling,syncBill} from './billing.js'
 import {vault,countInput} from './provider.js'
@@ -49,6 +50,8 @@ export function desktop(file,port,secret,session){
     if(req.url==='/backup')return json(await seal(rows,body.password))
     return json(body.csv?csv(rows):{version:1,rows})
    }
+   if(req.url==='/team-pack')return json(await teamPack(store.all(),body))
+   if(req.url==='/team-read')return json(await readTeam(body.pack,body.password,body.device))
    if(req.url==='/restore'){
     const rows=body.pack?await unseal(body.pack,body.password):body.data?.version===1?body.data.rows.map(r=>({...r,source:'Manual'})):null
     if(!Array.isArray(rows))throw Error()

@@ -83,7 +83,7 @@ function render(){
  case 'Alerts':
   s=section('Current warnings',warnings())+section('Quota and activity alerts',form('Rule',num('threshold','Threshold (%)',80)+num('staleHours','Stale after hours',24)+enabled())+'<small>Warnings appear here while the dashboard is open. Budget limits are set in Costs. Anomalies compare today to seven prior days.</small>')+section('Rules',historyOf('Rule','Budget'));break
  case 'Team':
-  s=section('Local profiles',form('Profile',field('profile','Profile')+choice('role','Role',['Owner','Member','Guest']),'Add profile',false)+'<small>Roles group reports on this computer. They do not restrict access.</small>')+
+  s=teamView()+section('Local profiles',form('Profile',field('profile','Profile')+choice('role','Role',['Owner','Member','Guest']),'Add profile',false)+'<small>Roles group reports on this computer. They do not restrict access.</small>')+
   cards(report.members.map(m=>card(m.profile,'<strong>'+m.quantity+'</strong>'+metric+' logged<p>'+totals(m.totals)+'</p>',m.role)))+
   section('Share records','Exports include account labels and all records for the selected profile, across all providers. Clear the profile filter to include everyone.<p><button id="json">Export JSON</button> <button id="csv">Export CSV</button></p><label>Merge a JSON report as manual data<input id="import" type="file" accept=".json"></label>');break
  case 'Settings':
@@ -132,6 +132,7 @@ $('view').onsubmit=guard(async e=>{
   if(el.type==='datetime-local')obj[el.name]=el.value?new Date(el.value).getTime():null
   if(el.name==='enabled')obj.enabled=el.value==='Yes'
  }
+ if(kind==='TeamSync')return connectTeam(obj,f)
  const pick=o=>Object.fromEntries(Object.keys(defaults).map(k=>[k,o[k]]))
  const scope=pick(obj)
  if(kind==='SyncBill'){
@@ -174,6 +175,8 @@ $('view').onsubmit=guard(async e=>{
 })
 $('view').onclick=guard(async e=>{
  const {id,dataset}=e.target
+ if(id==='syncNow')return syncFolder(team)
+ if(id==='stopTeam'){team=null;render();return tell('Disconnected. Previously shared files remain in the folder.')}
  if(id==='csv'||id==='json')return download(await api('export',{profile:filter.profile,csv:id==='csv'}),id)
  if(dataset.remove&&confirm('Remove this record from the local database?')){await api('remove',{id:dataset.remove});await refresh()}
  if(id==='prune'){
@@ -191,7 +194,91 @@ $('view').onchange=guard(async e=>{
  }
 })
 $('refresh').onclick=guard(refresh)
-guard(refresh)()
+function startWorkspace(){guard(refresh)()}
 setInterval(guard(async()=>{if(page==='Overview'&&!document.hidden)await refresh()}),15000)
 
 
+
+let team=null
+function teamTotals(snapshots){
+ const seen=new Set(),members=new Map()
+ for(const snapshot of [...snapshots].sort((a,b)=>b.time-a.time)){
+  if(!members.has(snapshot.alias))members.set(snapshot.alias,{alias:snapshot.alias,time:snapshot.time,devices:0,totals:new Map()})
+  const member=members.get(snapshot.alias)
+  member.devices++
+  for(const r of snapshot.rows){
+   if(seen.has(r.id))continue
+   seen.add(r.id)
+   const key=r.provider+' / '+r.metric
+   member.totals.set(key,(member.totals.get(key)||0)+r.quantity)
+  }
+ }
+ return [...members.values()]
+}
+function teamView(){
+ if(!team){
+  const profiles=[...new Set(['Personal',...all.map(r=>r.profile)])]
+  return section('Encrypted team sync','<p>Choose the same synced folder and passphrase on each PC. Only activity for the chosen profile is shared, across all providers. Others with the passphrase can see your alias, provider, daily usage, event IDs and last sync time. Use a different alias per person.</p>'+
+   form('TeamSync',choice('profile','Share profile',profiles,filter.profile)+field('alias','Team alias')+
+    '<label>Shared passphrase<input type="password" name="password" required minlength="12" maxlength="256" placeholder="12+ characters"></label>','Choose folder and sync',false)+
+   '<small>Sync runs every minute while this app window stays open. Closing it disconnects. Use Edge or Chrome. Shared data stays separate from local records.</small>')
+ }
+ return section('Encrypted team sync','<p>'+esc(team.profile)+' as '+esc(team.alias)+' in '+esc(team.dir.name)+'</p><p role="status">'+esc(team.status)+'</p>'+
+  '<button id="syncNow" '+(team.busy?'disabled':'')+'>Sync now</button> <button id="stopTeam">Disconnect</button><p>All shared activity, counted once per event across devices. Global filters apply only to local reports.</p>')+
+  cards(team.members.map(m=>card(m.alias,[...m.totals].map(([key,value])=>'<p>'+esc(key)+' <b>'+fmt(value)+'</b></p>').join('')||'<p>No shared activity yet.</p>',m.devices+' device(s) | Last snapshot '+stamp(m.time))))
+}
+async function connectTeam({profile,alias,password},f){
+ if(typeof window.showDirectoryPicker!=='function')return tell('Open the Windows dashboard in Edge or Chrome for folder access.',true)
+ let dir
+ try{dir=await window.showDirectoryPicker({mode:'readwrite',id:'limitly-team'})}catch{return tell('Folder access cancelled. No sync started.')}
+ const key='limitly.device.'+JSON.stringify([profile,alias])
+ const device=localStorage.getItem(key)||crypto.randomUUID()
+ localStorage.setItem(key,device)
+ f.reset()
+ team={dir,device,profile,alias,password,members:[],status:'Connecting'}
+ await syncFolder(team)
+}
+async function syncFolder(session){
+ if(!session||session.busy||session!==team)return
+ const {dir,password,profile,alias,device}=session
+ session.busy=true
+ session.status='Checking snapshots...'
+ if(page==='Team')render()
+ try{
+  const snapshots=[],files=[]
+  for await(const [key,handle] of dir.entries()){
+   const m=/^limitly-([a-f0-9-]{36})\.team$/.exec(key)
+   if(!m||handle.kind!=='file')continue
+   if(files.length>=20)throw Error()
+   files.push([m[1],handle])
+  }
+  if(files.length===20&&!files.some(([id])=>id===device))throw Error()
+  for(const [id,handle] of files){
+   if(session!==team)return
+   const file=await handle.getFile()
+   if(file.size>7600000)throw Error()
+   const data=await api('team-read',{pack:JSON.parse(await file.text()),password,device:id})
+   if(id!==device)snapshots.push(data)
+   else if(data.alias!==alias)throw Error()
+  }
+  const pack=await api('team-pack',{profile,alias,password,device})
+  snapshots.push(await api('team-read',{pack,password,device}))
+  if(session!==team)return
+  const handle=await dir.getFileHandle('limitly-'+device+'.team',{create:true})
+  const writer=await handle.createWritable()
+  try{
+   await writer.write(JSON.stringify(pack))
+   if(session!==team)return await writer.abort()
+   await writer.close()
+  }catch(err){await writer.abort().catch(()=>{});throw err}
+  session.members=teamTotals(snapshots)
+  session.status='Synced '+stamp(Date.now())+' | '+snapshots.length+' device(s)'
+ }catch{
+  session.status='Sync failed. Check the passphrase, alias, folder access and file integrity. Maximum 20 devices. Showing last successful results.'
+ }finally{
+  session.busy=false
+  if(session===team&&page==='Team')render()
+ }
+}
+setInterval(()=>syncFolder(team),60000)
+startWorkspace()

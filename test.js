@@ -697,3 +697,48 @@ test('opt-in alerts deduplicate readings, ignore stale data, handle escalation, 
  row.time=Date.now();saved.alertsEnabled=false;await ctx.checkAlerts()
  assert.equal(sent.length,3)
 })
+
+import {teamPack,readTeam} from './team.js'
+test('team snapshots encrypt one profile, suppress private fields, reject tampering and incorrect passphrases',async()=>{
+ const password='passphrase for tests',device=crypto.randomUUID()
+ const data=[record({kind:'Usage',quantity:2,metric:'Upload',account:'Private',model:'Private'}),record({kind:'Usage',quantity:42,metric:'Messages',profile:'Work'}),record({kind:'Quota',metric:'Credits',used:3,limit:7,reset:null})]
+ const pack=await teamPack(data,{password,device,alias:'Sam',profile:'Personal'})
+ const snapshot=await readTeam(pack,password,device)
+ assert.equal(snapshot.rows.length,1)
+ assert.equal(snapshot.rows[0].quantity,2)
+ assert.equal(snapshot.rows[0].time%86400000,0)
+ assert.ok(!JSON.stringify(snapshot).includes('Private'))
+ await assert.rejects(readTeam(pack,password,crypto.randomUUID()))
+ await assert.rejects(readTeam(pack,password+'x',device))
+ await assert.rejects(readTeam({...pack,data:pack.data.slice(0,-8)+'AAAAAAAA'},password,device))
+})
+test('two devices exchange encrypted files, deduplicate overlapping events and disconnect without new writes',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'limitly-share-'))
+ t.after(()=>rmSync(dir,{recursive:true}))
+ const folder={
+  async *entries(){for(const name of listOutput(dir))yield [name,{kind:'file',getFile:async()=>({size:readFileSync(join(dir,name)).length,text:async()=>readFileSync(join(dir,name),'utf8')})}]},
+  async getFileHandle(name){let raw;return {createWritable:async()=>({write:async data=>raw=data,close:async()=>writeFileSync(join(dir,name),raw),abort:async()=>{}})}}
+ }
+ const shared=record({kind:'Usage',metric:'Messages',quantity:4})
+ const device=alias=>{
+  const records=[shared,record({kind:'Usage',metric:'Messages',quantity:1})]
+  const context={setInterval(){},startWorkspace(){},stamp:String,page:'Overview',api:(path,args)=>path==='team-pack'?teamPack(records,args):readTeam(args.pack,args.password,args.device)}
+  runInNewContext('let team=null'+readFileSync('web/app.js','utf8').split('let team=null')[1],context)
+  const session={alias,profile:'Personal',dir:folder,device:crypto.randomUUID(),password:'test team passphrase',members:[]}
+  context.session=session
+  runInNewContext('team=session',context)
+  return {session,run:()=>context.syncFolder(session),stop:()=>runInNewContext('team=null',context)}
+ }
+ const a=device('Alice'),b=device('Bob')
+ await a.run();await b.run();await a.run()
+ assert.equal(listOutput(dir).length,2)
+ assert.equal(a.session.members.length,2)
+ assert.equal(a.session.members.reduce((s,m)=>s+m.totals.get('ChatGPT / Messages'),0),6)
+ const bytes=()=>listOutput(dir).map(p=>readFileSync(join(dir,p),'utf8')).join('')
+ const prev=bytes()
+ b.session.password+='wrong'
+ await b.run()
+ assert.match(b.session.status,/failed/)
+ a.stop();await a.run()
+ assert.equal(bytes(),prev)
+})

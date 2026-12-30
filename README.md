@@ -1,4 +1,4 @@
-# Limitly 3.23.0 for Windows
+# Limitly 3.24.0 for Windows
 
 This local-first build uses Node.js 26, SQLite, a Windows .NET Framework helper, and an Edge app window with a browser fallback. It keeps the hosted counter independent. There is no mandatory cloud account. No AI models run locally.
 
@@ -19,6 +19,10 @@ Enable Claude and Gemini separately in extension settings, then reload chat tabs
 ## Web prompt meter
 
 Enter a draft, task and output cap. The three values show low, typical and high scenarios using UTF-8 size and a fraction of the output cap. Input and output prices are USD per million tokens. Enter a credit rate only when the provider uses a fixed rate per thousand combined tokens. The browser stores neither drafts nor rates. The desktop meter additionally supports calibrated historical bands.
+
+## Encrypted team sync
+
+In the Windows app, open Team. Each participant selects a profile, a unique alias and the same local folder synced by a service they trust. Agree on a strong shared passphrase separately. The first writer sets the passphrase for an empty folder. Keep one browser profile per device. Up to 20 device snapshots are supported. The app refreshes once per minute while open. Snapshots include alias, device and event IDs, last sync time, provider and daily activity counts. All passphrase holders can read and modify them. Keep folder membership restricted. Disconnect stops sync but leaves shared files in place. Remove old device snapshots through the folder when needed. No peer rows enter the local ledger.
 
 ## Start
 
