@@ -4,8 +4,8 @@ const storage=chrome.storage.local
 
 
 // The hosted dashboard and optional SQLite mirror consume independent queues.
-async function record(id){
- const event={id,time:Date.now()}
+async function record(id,activity={}){
+ const event={id,time:Date.now(),...activity}
  const {desktop}=await storage.get('desktop')
  const updates={['web:'+id]:event}
  if(desktop)updates['send:'+id]=event
@@ -36,7 +36,9 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
  }
  if(sender.origin!=='https://chatgpt.com'||sender.frameId!==0||
     typeof id!=='string'||!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))return
- record(id).then(()=>reply(true),()=>{
+ const activity=message.type==='activity'
+ if(activity&&(!['Upload','Generation'].includes(metric)||!Number.isInteger(message.quantity)||message.quantity<1||message.quantity>20))return
+ record(id,activity?{provider:'ChatGPT',metric,quantity:message.quantity}:{}).then(()=>reply(true),()=>{
   chrome.action.setBadgeText({text:'!'})
   reply(false)
  })

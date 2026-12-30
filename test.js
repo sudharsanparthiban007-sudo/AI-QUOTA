@@ -128,7 +128,7 @@ test('ChatGPT capture uses fallback markers, rejects Shift+Enter and deduplicate
   const listeners={},sent=[],location={pathname:'/'}
   let mutate,changed=false
   const document={documentElement:{},querySelector:()=>changed&&mode==='stop',
-   querySelectorAll:selector=>({length:Number(changed&&selector.includes(mode))})}
+   querySelectorAll:selector=>({length:Number(changed&&!selector.includes('img')&&selector.includes(mode))})}
   const target={closest:()=>target,matches:()=>false,querySelector:()=>true}
   const ctx={crypto,location,document,window:{addEventListener:(name,fn)=>listeners[name]=fn},
    MutationObserver:class{constructor(fn){mutate=fn}observe(){}},setInterval(){},clearInterval(){},
@@ -615,4 +615,22 @@ test('Vercel publishes just the web page and the matching extension',t=>{
   assert.deepEqual(zip.subarray(start,offset),readFileSync(file))
  }
  assert.equal(zip.readUInt32LE(offset),0x02014b50)
+})
+
+test('media counts require a confirmed send, ignore old images and deduplicate repeated mutations',()=>{
+ let mutate,turns=1,uploads=3,outputs=2
+ const listeners={},sent=[]
+ const document={querySelector:()=>null,querySelectorAll:q=>({length:q.includes('img')?(q.includes('assistant')?outputs:uploads):turns})}
+ const ctx={document,crypto,location:{pathname:'/c/1'},window:{addEventListener:(k,f)=>listeners[k]=f},setInterval(){},clearInterval(){},MutationObserver:class{constructor(f){mutate=f}observe(){}},chrome:{runtime:{sendMessage:async msg=>sent.push(msg)}}}
+ runInNewContext(readFileSync('extension/counter.js','utf8'),ctx)
+ mutate()
+ assert.equal(sent.length,0)
+ listeners.keydown({isTrusted:true,key:'Enter',type:'keydown',target:{closest:()=>true}})
+ uploads+=2;mutate()
+ assert.equal(sent.length,0)
+ turns++;mutate();outputs++;mutate();mutate()
+ const rows=sent.filter(m=>m.type==='activity').map(({type,...m})=>observation({...m,provider:'ChatGPT',time:Date.now()}))
+ assert.deepEqual(rows.map(x=>[x.metric,x.quantity]),[['Upload',2],['Generation',1]])
+ assert.equal(sent.length,3)
+ assert.throws(()=>observation({provider:'ChatGPT',metric:'Upload',quantity:21,id:crypto.randomUUID(),time:Date.now()}))
 })

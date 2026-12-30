@@ -17,8 +17,8 @@ async function drain(){
    if(!pending.length)return
    const data=JSON.parse(localStorage.getItem('limitly.manual')||'{"goal":0,"events":[]}')
    const ids=new Set(data.events.map(e=>e.id))
-   for(const [, {id,time}] of pending){
-    if(!ids.has(id))data.events.push({id,time,source:'Observed'})
+   for(const [, {id,time,provider,metric,quantity}] of pending){
+    if(!ids.has(id))data.events.push({id,time,source:'Observed',...(metric?{provider,metric,quantity}:{})})
    }
    data.events.sort((a,b)=>b.time-a.time)
    localStorage.setItem('limitly.manual',JSON.stringify(data))
