@@ -1,4 +1,4 @@
-# Limitly 4.3.0 for Windows
+# Limitly 4.4.0 for Windows
 
 This local-first build uses Node.js 26, SQLite, a Windows .NET Framework helper, and an Edge app window with a browser fallback. It keeps the hosted counter independent. There is no mandatory cloud account. No AI models run locally.
 
@@ -39,6 +39,10 @@ On the hosted dashboard in the paired browser, expand Sync phone & laptop. Use a
 ## Optional Google Drive sync
 
 Enable the Google Drive API and create a Google OAuth Web client with https://limitly-rho.vercel.app as an authorized JavaScript origin. Configure LIMITLY_GOOGLE_CLIENT_ID in the Vercel build environment and redeploy, or enter that same public client ID on both devices. Never enter client secrets. Sign into the same Google account with the same snapshot passphrase. Choose Publish on one laptop and View on the phone. Sync runs while the page is visible and authorized. The Drive app data folder contains one encrypted snapshot. Lock disconnects, leaving the remote file intact. Reconnect after token expiry.
+
+## Phone alerts
+
+Enable phone alerts in Sync phone & laptop to see new low-balance notifications while the page is open. Only readings less than 15 minutes old with a valid window qualify. Alerts and the quota cards are part of the web app. There is no native Android launcher widget or background push service.
 
 ## Start
 

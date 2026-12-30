@@ -836,3 +836,12 @@ test('Drive transport encrypts uploads, reads without overwriting and refuses a 
  await sync(session,tx,mock)
  assert.equal(writes,2)
 })
+
+test('phone warnings include fresh thresholds and zero credits and omit old or reset balances',()=>{
+ const code=readFileSync('web/mobile.js','utf8')
+ const warn=runInNewContext(code.slice(code.indexOf('function phoneWarnings'))+'\nphoneWarnings',{})
+ const now=Date.now(),row={name:'Codex',metric:'Weekly',time:now,value:20}
+ const results=warn([row,{...row,value:10},{...row,value:5},{...row,value:21},{...row,metric:'Credits',value:0},{...row,time:now-900001},{...row,reset:now}],now)
+ assert.deepEqual(Array.from(results,r=>r.level),[80,90,95,0])
+ assert.equal(readFileSync('web/index.html','utf8').split('id=phoneNotify').length,2)
+})

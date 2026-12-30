@@ -51,7 +51,9 @@ if(typeof document!=='undefined')(()=>{
  const feedback=text=>get('transferStatus').textContent=text
  const password=()=>get('passphrase').value
  const panel=get('received')
- function render(data){
+ let current=null
+ function render(data,fresh=true){
+  current=data
   const add=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;panel.append(n)}
   panel.replaceChildren()
   add('h2','Laptop snapshot')
@@ -59,12 +61,25 @@ if(typeof document!=='undefined')(()=>{
   const [chat,gem,claude,photos,images]=data.totals
   add('p','ChatGPT '+chat+' | Gemini '+gem+' | Claude '+claude+' | Photos '+photos+' | Generated '+images)
   if(!data.rows.length)add('p','No provider readings in this snapshot.')
+  const grid=document.createElement('div');grid.className='phoneCards';panel.append(grid)
   for(const r of data.rows){
    const expired=r.reset&&r.reset<=Date.now()
-   add('b',r.name+' / '+r.metric+' - '+(expired?'Reset passed':r.value+(r.metric==='Credits'?' credits':'% remaining')))
-   add('p',(Date.now()-r.time>900000?'Stale | ':'')+'Seen '+new Date(r.time).toLocaleString()+(r.reset?' | Reset '+new Date(r.reset).toLocaleString():''))
+   const card=document.createElement('article')
+   const text=(tag,value)=>{const node=document.createElement(tag);node.textContent=value;card.append(node)}
+   text('small',r.name+' / '+r.metric)
+   text('b',expired?'Reset passed':r.value+(r.metric==='Credits'?' credits':'% remaining'))
+   if(!expired&&r.metric!=='Credits'){
+    const bar=document.createElement('progress')
+    bar.max=100;bar.value=r.value;bar.style.accentColor=r.value<=10?'#b83b29':r.value<=20?'#bf7400':'#6751db'
+    bar.setAttribute('aria-label',r.name+' '+r.metric+' remaining')
+    card.append(bar)
+   }
+   text('small',(Date.now()-r.time>900000?'Stale | ':'')+'Seen '+new Date(r.time).toLocaleString())
+   if(r.reset)text('small','Reset '+new Date(r.reset).toLocaleString())
+   grid.append(card)
   }
   panel.hidden=false
+  if(fresh)document.dispatchEvent(new CustomEvent('limitly-received',{detail:data}))
  }
  async function receive(raw,pass){
   const data=await transfers.open(raw,pass)
@@ -90,7 +105,8 @@ if(typeof document!=='undefined')(()=>{
   get('phoneFile').value=''
  })
  get('unlockDevice').onclick=action(()=>receive(localStorage.getItem('limitly.encrypted'),password()))
- get('lockDevice').onclick=()=>{panel.replaceChildren();panel.hidden=true;get('passphrase').value='';feedback('Snapshot locked.')}
+ get('lockDevice').onclick=()=>{current=null;panel.replaceChildren();panel.hidden=true;get('passphrase').value='';feedback('Snapshot locked.')}
  get('forgetDevice').onclick=()=>{get('lockDevice').click();localStorage.removeItem('limitly.encrypted');feedback('Saved snapshot removed from this browser.')}
+ setInterval(()=>{if(current&&!document.hidden)render(current,false)},30000)
  window.limitlyReceiver={receive,feedback,password,render}
 })()
