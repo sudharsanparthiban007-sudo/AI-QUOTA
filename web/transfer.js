@@ -110,3 +110,50 @@ if(typeof document!=='undefined')(()=>{
  setInterval(()=>{if(current&&!document.hidden)render(current,false)},30000)
  window.limitlyReceiver={receive,feedback,password,render}
 })()
+
+// Group the latest observation for each provider and metric. Never add balances across devices.
+function creditGroups(local,remote,now){
+ const groups=['ChatGPT','Codex','Claude','Gemini','Antigravity'].map(name=>({name,metrics:new Map()}))
+ for(const [rows,source] of [[local,'This browser'],[remote,'Laptop snapshot']]){
+  for(const row of rows){
+   const group=groups.find(g=>g.name===(row.name==='Local Codex'?'Codex':row.name))
+   if(!group||group.metrics.get(row.metric)?.time>=row.time)continue
+   const expired=!!row.reset&&row.reset<=now
+   group.metrics.set(row.metric,{...row,source:source+(row.name==='Local Codex'?' / desktop':''),
+    label:expired?'Reset passed':row.value+(row.metric==='Credits'?' credits':'% left'),
+    stale:now-row.time>900000,expired})
+  }
+ }
+ return groups
+}
+if(typeof document!=='undefined')(()=>{
+ const board=document.getElementById('credits')
+ let remote=[]
+ function draw(){
+  let local=[]
+  try{local=transfers.capture().rows}catch{ /* The extension can be unavailable on mobile. */ }
+  const groups=creditGroups(local,remote,Date.now())
+  board.replaceChildren()
+  const add=(parent,tag,text)=>{const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
+  for(const {name,metrics} of groups){
+   const card=add(board,'article','')
+   add(card,'h2',name)
+   if(!metrics.size)add(card,'small','No reading yet')
+   const entries=Array.from(metrics.values()).sort((a,b)=>Number(b.metric==='Credits')-Number(a.metric==='Credits'))
+   for(const r of entries){
+    const line=add(card,'div','')
+    add(line,'span',r.metric)
+    const value=add(line,'b',r.label)
+    if(!r.expired&&r.value===0)value.className='emptyBalance'
+    add(card,'small',(r.stale?'Stale / ':'')+r.source+' / '+new Date(r.time).toLocaleString())
+   }
+  }
+  document.getElementById('noCredits').hidden=groups.some(g=>g.metrics.size)
+ }
+ new MutationObserver(draw).observe(document.getElementById('deviceData'),{childList:true,characterData:true,subtree:true})
+ document.addEventListener('limitly-received',event=>{remote=event.detail.rows;draw()})
+ document.getElementById('lockDevice').addEventListener('click',()=>{remote=[];draw()})
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()})
+ setInterval(draw,30000)
+ draw()
+})()

@@ -858,3 +858,15 @@ test('hosted connections are separate and support back navigation',()=>{
   assert.equal(nodes.connections.hidden,hash!=='#connections')
  }
 })
+
+test('overview keeps zero, missing, expired, stale and snapshot balances distinct',()=>{
+ const groups=runInNewContext(readFileSync('web/transfer.js','utf8')+'\ncreditGroups',{TextEncoder})
+ const row={name:'Local Codex',metric:'Credits',value:0,time:1000000}
+ const result=groups([row,{...row,name:'Claude',metric:'Weekly',reset:1000001}], [{...row,name:'Codex',value:12,time:1},{...row,name:'Gemini',time:1}],1000002)
+ assert.equal(result.length,5)
+ assert.equal(result[0].metrics.size,0)
+ assert.equal(result[1].metrics.get('Credits').label,'0 credits')
+ assert.equal(result[2].metrics.get('Weekly').label,'Reset passed')
+ assert.equal(result[3].metrics.get('Credits').stale,true)
+ assert.equal(groups([],[],1000002)[3].metrics.size,0)
+})

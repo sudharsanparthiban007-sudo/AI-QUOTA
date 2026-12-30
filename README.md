@@ -1,4 +1,4 @@
-# Limitly 4.5.0 for Windows
+# Limitly 4.6.0 for Windows
 
 This local-first build uses Node.js 26, SQLite, a Windows .NET Framework helper, and an Edge app window with a browser fallback. It keeps the hosted counter independent. There is no mandatory cloud account. No AI models run locally.
 
