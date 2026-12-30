@@ -1,0 +1,156 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {app} from './server.js'
+import {once} from 'node:events'
+import {mkdtempSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+test('dashboard, origin checks, deduplication, persistence and correction',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'limitly-'))
+ const start=()=>app(join(dir,'test.db'),14765).listen(14765,'127.0.0.1')
+ let s=start()
+ t.after(()=>{s.close(()=>rmSync(dir,{recursive:true}))})
+ await once(s,'listening')
+ const url='http://127.0.0.1:14765'
+ const post=(path,data,origin=url)=>fetch(url+path,{method:'POST',headers:{connection:'close',origin,'Content-Type':'application/json'},body:JSON.stringify(data)})
+ const state=()=>fetch(url+'/state',{headers:{connection:'close'}}).then(r=>r.json())
+ const page=await (await fetch(url)).text()
+ new Function(page.split('<script>')[1].split('</script>')[0])
+ assert.equal((await post('/add',{},'https://example.org')).status,403)
+ assert.equal((await post('/goal',{goal:-1})).status,400)
+ await post('/goal',{goal:10})
+ await post('/add',{})
+ const id=crypto.randomUUID()
+ for(let i=0;i<2;i++)await post('/observe',{id},'chrome-extension://'+'a'.repeat(32))
+ assert.equal((await state()).events.length,2)
+ await post('/remove',{id})
+ await new Promise(resolve=>s.close(resolve))
+ s=start();await once(s,'listening')
+ const data=await state()
+ assert.equal(data.goal,10)
+ assert.deepEqual(data.events.map(e=>e.source),['Manual'])
+})
+
+
+import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
+test('extension retains original time across offline retry and restart',async()=>{
+ JSON.parse(readFileSync('extension/manifest.json','utf8'))
+ const saved={desktop:true},listeners={},sent=[]
+ let online=false,alarm,badge
+ const on=name=>({addListener:f=>listeners[name]=f})
+ const chrome={
+  storage:{local:{get:()=>({...saved}),set:obj=>Object.assign(saved,obj),remove:key=>delete saved[key]}},
+  alarms:{get:()=>alarm,create:()=>alarm=true,clear:()=>alarm=false,onAlarm:on('alarm')},
+  action:{onClicked:on('click'),setBadgeText:o=>badge=o.text,setTitle:()=>{}},
+  runtime:{onStartup:on('start'),onInstalled:on('install'),onMessage:on('message')}
+ }
+ const boot=()=>runInNewContext(readFileSync('extension/worker.js','utf8'),{chrome,AbortSignal,fetch:async(_,opts)=>{
+  sent.push(JSON.parse(opts.body))
+  if(!online)throw Error()
+  return {ok:true,json:async()=>true}
+ }})
+ boot()
+ const id=crypto.randomUUID()
+ await new Promise(resolve=>listeners.message({id},{origin:'https://chatgpt.com',frameId:0},resolve))
+ await listeners.start()
+ assert.equal(alarm,true)
+ assert.equal(saved['send:'+id].id,id)
+ online=true
+ boot()
+ await listeners.start()
+ assert.deepEqual(sent[0],sent.at(-1))
+ assert.deepEqual({...saved['web:'+id]},sent[0])
+ assert.equal(alarm,false)
+ assert.equal(saved['send:'+id],undefined)
+})
+test('hosted page works without network and merges exports once',async()=>{
+ const elements={},data={}
+ const getElementById=id=>elements[id]??={replaceChildren(){},append(){}}
+ const document={getElementById,body:{classList:{toggle(){}}},querySelector:()=>({}),createElement:()=>({append(){}})}
+ const localStorage={getItem:k=>data[k],setItem:(k,v)=>data[k]=v}
+ runInNewContext(readFileSync('web/index.html','utf8').split('<script>')[1].split('</script>')[0],
+  {document,location:{origin:'https://example.vercel.app'},localStorage,crypto,setInterval(){}})
+ await elements.add.onclick()
+ const event={id:crypto.randomUUID(),time:Date.now(),source:'Observed'}
+ elements.file.files=[{size:150,text:()=>JSON.stringify({events:[event]})}]
+ await elements.file.onchange()
+ await elements.file.onchange()
+ assert.equal(elements.total.textContent,2)
+ assert.equal(elements.feedback.textContent,'Added 0 messages.')
+ assert.equal(elements.weekly.textContent,'2 messages')
+})
+
+test('V2 capture, delayed dashboard, retry, live updates and no desktop dependency',async()=>{
+ const listeners={},saved={}
+ const on=name=>({addListener:f=>listeners[name]=f})
+ const chrome={
+  action:{onClicked:on('click'),setBadgeText(){}},
+  alarms:{onAlarm:on('alarm')},
+  runtime:{onInstalled:on('installed'),onStartup:on('startup'),onMessage:on('message')},
+  storage:{onChanged:on('change'),local:{
+   get:()=>({...saved}),set:updates=>Object.assign(saved,updates),
+   remove:keys=>keys.forEach(key=>delete saved[key])
+  }}
+ }
+ runInNewContext(readFileSync('extension/worker.js','utf8'),{chrome})
+ const send=id=>new Promise(resolve=>listeners.message({id},{origin:'https://chatgpt.com',frameId:0},resolve))
+ assert.equal(listeners.message({id:crypto.randomUUID()},{origin:'https://example.com',frameId:0}),undefined)
+ const id=crypto.randomUUID()
+ assert.equal(await send(id),true)
+ assert.deepEqual(Object.keys(saved),['web:'+id])
+ let raw=JSON.stringify({goal:12,events:[{source:'Manual',time:1,id:crypto.randomUUID()}]}),blocked=true
+ const document={documentElement:{dataset:{}},addEventListener(){},dispatchEvent(){}}
+ const ctx={chrome,document,Event,navigator:{locks:{request:(_,fn)=>fn()}},
+  localStorage:{getItem:()=>raw,setItem:(_,value)=>{if(blocked)throw Error();raw=value}}}
+ await runInNewContext(readFileSync('extension/dashboard.js','utf8'),ctx)
+ assert.equal(document.documentElement.dataset.limitly,'pending')
+ assert.ok(saved['web:'+id])
+ blocked=false
+ await ctx.drain()
+ assert.equal(document.documentElement.dataset.limitly,'connected')
+ assert.equal(JSON.parse(raw).goal,12)
+ assert.equal(JSON.parse(raw).events.length,2)
+ assert.deepEqual(saved,{})
+ await send(id)
+ await ctx.drain()
+ assert.equal(JSON.parse(raw).events.length,2)
+ const next=crypto.randomUUID()
+ await send(next)
+ listeners.change({['web:'+next]:{newValue:saved['web:'+next]}},'local')
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.equal(JSON.parse(raw).events.length,3)
+ assert.deepEqual(saved,{})
+})
+
+test('ChatGPT capture uses fallback markers, rejects Shift+Enter and deduplicates gestures',()=>{
+ for(const mode of ['turn','route','stop','article','role']){
+  const listeners={},sent=[],location={pathname:'/'}
+  let mutate,changed=false
+  const document={documentElement:{},querySelector:()=>changed&&mode==='stop',
+   querySelectorAll:selector=>({length:Number(changed&&selector.includes(mode))})}
+  const target={closest:()=>target,matches:()=>false,querySelector:()=>true}
+  const ctx={crypto,location,document,window:{addEventListener:(name,fn)=>listeners[name]=fn},
+   MutationObserver:class{constructor(fn){mutate=fn}observe(){}},setInterval(){},clearInterval(){},
+   chrome:{runtime:{sendMessage:async msg=>sent.push(msg)}}}
+  runInNewContext(readFileSync('extension/counter.js','utf8'),ctx)
+  const fire=(type,extra={})=>listeners[type]({type,target,isTrusted:true,button:0,key:'Enter',...extra})
+  fire('keydown',{shiftKey:true})
+  fire('keydown',{isTrusted:false})
+  changed=true
+  mutate()
+  assert.equal(sent.length,0)
+  changed=false
+  fire(mode==='role'?'keydown':'pointerdown')
+  mutate()
+  assert.equal(sent.length,0)
+  if(mode==='route')location.pathname='/c/new'
+  changed=true
+  mutate()
+  fire('click')
+  fire('submit')
+  mutate()
+  assert.equal(sent.length,1,mode)
+  assert.deepEqual(Object.keys(sent[0]),['id'])
+ }
+})

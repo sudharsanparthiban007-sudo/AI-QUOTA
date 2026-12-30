@@ -1,0 +1,6 @@
+$ErrorActionPreference='Stop'
+Set-Location -LiteralPath $PSScriptRoot
+$files='manifest.json','counter.js','dashboard.js','worker.js','options.html','options.js'
+$paths=$files | ForEach-Object { Join-Path 'extension' $_ }
+Compress-Archive -LiteralPath $paths -DestinationPath web/limitly-extension-v2.zip -Force
+Compress-Archive -LiteralPath web/index.html,web/limitly-extension-v2.zip -DestinationPath limitly-v2.zip -Force
