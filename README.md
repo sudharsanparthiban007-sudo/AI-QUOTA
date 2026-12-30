@@ -1,4 +1,4 @@
-# Limitly 3.21.0 for Windows
+# Limitly 3.22.0 for Windows
 
 This local-first build uses Node.js 26, SQLite, a Windows .NET Framework helper, and an Edge app window with a browser fallback. It keeps the hosted counter independent. There is no mandatory cloud account. No AI models run locally.
 
@@ -15,6 +15,10 @@ In Connection settings enable individual sites under Read credits during normal 
 ## Chat activity
 
 Enable Claude and Gemini separately in extension settings, then reload chat tabs. A trusted send gesture and a new user turn are both required. The daily target covers all observed chats. Manual web entries are assigned to ChatGPT. This is an activity count, not a credit balance.
+
+## Web prompt meter
+
+Enter a draft, task and output cap. The three values show low, typical and high scenarios using UTF-8 size and a fraction of the output cap. Input and output prices are USD per million tokens. Enter a credit rate only when the provider uses a fixed rate per thousand combined tokens. The browser stores neither drafts nor rates. The desktop meter additionally supports calibrated historical bands.
 
 ## Start
 

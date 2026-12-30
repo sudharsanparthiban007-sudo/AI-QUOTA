@@ -6,8 +6,8 @@ header,.row{display:flex;align-items:center;justify-content:space-between;gap:10
 <header><span><b>◩</b> Limitly</span><button id=theme>Switch theme</button></header>
 <div class=row><div><h1>AI usage</h1><p>Local activity · Personal targets only</p></div><button class=primary id=add>＋ Log a message</button></div>
 <section id=setup hidden>
-<div class=row><strong style="font-size:18px;letter-spacing:0" id=connection>Connect Limitly v3.21.0</strong>
-<a href="/Limitly-Extension-v3.21.0.zip" download style="color:inherit;font-weight:600">Download extension v3.21.0 (.zip)</a></div>
+<div class=row><strong style="font-size:18px;letter-spacing:0" id=connection>Connect Limitly v3.22.0</strong>
+<a href="/Limitly-Extension-v3.22.0.zip" download style="color:inherit;font-weight:600">Download extension v3.22.0 (.zip)</a></div>
 <details id=guide><summary style="cursor:pointer;margin-top:12px">Set up automatic tracking</summary>
 <ol><li>Extract the ZIP. In Chrome, Brave or Edge, open Extensions and turn on Developer mode.</li>
 <li>Updating? Replace the files in your existing extension folder and click Reload. For a new installation choose Load unpacked and select the folder containing manifest.json.</li>
@@ -17,6 +17,23 @@ header,.row{display:flex;align-items:center;justify-content:space-between;gap:10
 <main><section><h2>Messages today</h2><strong id=total>–</strong> <small id=target></small><progress id=meter hidden></progress><p id=summary></p>
 <p id=byProvider></p><form id=settings><label>Daily target across chats <input type=number min=0 max=100000 required id=goal></label> <button>Save</button></form><p>Set 0 to disable. Resets at local midnight.</p></section>
 <section><div class=row><h2>Last 7 days</h2><small id=weekly></small></div><div id=chart></div></section></main>
+<style>
+#predict{margin:20px 0}#predict summary{cursor:pointer;font-size:17px;font-weight:700}#predict textarea,#predict select,#predict input{width:100%;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit;padding:12px;font:inherit;margin-top:6px}#predict textarea{resize:vertical;min-height:90px}#predict .fields,#predict .ranges{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;margin:14px 0}#predict output{display:block;overflow-wrap:anywhere;padding:12px 0;font-weight:650;font-size:18px;color:var(--fg)}#predict .ranges>div{border-top:2px solid #8975ff;padding-top:12px}#predict .ranges{margin-bottom:0}
+</style>
+<section id=predict><details open><summary>Prompt meter</summary>
+<p>Estimate a draft before sending. The calculation runs here in your browser. Your draft stays out of history and exports.</p>
+<label>Draft<textarea id=draft rows=3 maxlength=100000 autocomplete=off spellcheck=false placeholder="Paste or write your prompt here"></textarea></label>
+<div class=fields>
+<label>Task<select id=task><option>Writing</option><option>Coding</option><option>Research</option><option>Debugging</option><option>Summary</option></select></label>
+<label>Output token cap<input id=cap type=number min=1 max=1000000 value=1000></label>
+<label>Input $ / 1M tokens<input id=inRate type=number step=any min=0 placeholder="Optional"></label>
+<label>Output $ / 1M tokens<input id=outRate type=number step=any min=0 placeholder="Optional"></label>
+</div>
+<details><summary style="font-size:14px">Credit estimate settings</summary><p>Only use this for plans with a known rate per 1,000 combined tokens. Leave blank for variable or undisclosed rates.</p>
+<div class=fields><label>Credits / 1K tokens<input id=creditRate type=number min=0 step=any></label><label>Available credits<input id=available type=number min=0 step=any></label></div></details>
+<div class=ranges><div><small>Input tokens</small><output id=inBand>Unknown</output></div><div><small>Output tokens</small><output id=outBand>Unknown</output></div><div><small>API cost (USD)</small><output id=costBand>Unknown</output></div><div><small>Plan credits used</small><output id=creditBand>Unknown</output></div></div>
+<div class=row><small id=confidence role=status>Low confidence. Draft only, no attachments or chat history.</small><button id=clearDraft>Clear draft</button></div>
+</details></section>
 <section style="margin-bottom:20px"><h2>Images today</h2><div id=mediaCounts></div><p>Observed photos sent and generated images. Counts may miss unlabeled images or include restored turns.</p></section>
 <section><div class=row><h2>Recent activity</h2><small>Latest 10</small></div><div id=history></div></section>
 <section style="margin-top:20px"><div class=row><h2>Local data</h2><div>
@@ -31,10 +48,33 @@ document.body.classList.toggle('dark',localStorage.dark==='true')
 $('theme').onclick=()=>localStorage.dark=document.body.classList.toggle('dark')
 const offline=location.origin!=='http://127.0.0.1:14767'
 if(offline){
- document.querySelector('h1 + p').textContent='Limitly v3.21.0 · This browser only · Manual tracking'
+ document.querySelector('h1 + p').textContent='Limitly v3.22.0 · This browser only · Manual tracking'
  $('help').textContent='Merge a Limitly export from your desktop to add missing messages. Your current target stays unchanged. Export before clearing browser data.'
  $('importData').hidden=false
 }
+function promptEstimate(bytes,task,cap,inputRate,outputRate,creditRate){
+ if(!Number.isSafeInteger(bytes)||bytes<1||!Number.isInteger(cap)||cap<1||cap>1000000)return null
+ const valid=x=>Number.isFinite(x)&&x>=0&&x<=1e9
+ const typical=['Coding','Research','Debugging'].includes(task)?.65:task==='Summary'?.25:.45
+ const input=[5,3.5,2].map(k=>Math.ceil(bytes/k))
+ const output=[.1,typical,1].map(k=>Math.ceil(cap*k))
+ const cost=valid(inputRate)&&valid(outputRate)?input.map((n,i)=>(n*inputRate+output[i]*outputRate)/1e6):null
+ const credits=valid(creditRate)?input.map((n,i)=>(n+output[i])*creditRate/1000):null
+ return {input,output,cost,credits}
+}
+function previewDraft(){
+ const number=id=>$(id).valueAsNumber
+ const bytes=new TextEncoder().encode($('draft').value).length
+ const p=promptEstimate(bytes,$('task').value,number('cap'),number('inRate'),number('outRate'),number('creditRate'))
+ const range=values=>values?values.map(n=>Number(n.toPrecision(4))).join(' / '):'Unknown'
+ for(const [id,k] of [['inBand','input'],['outBand','output'],['costBand','cost'],['creditBand','credits']])$(id).textContent=range(p?.[k])
+ const remaining=number('available')
+ const warning=p?.credits&&Number.isFinite(remaining)&&remaining>=0&&p.credits[2]>remaining?' Possible credit shortfall.':''
+ $('confidence').textContent=(bytes&&!p?'Enter an output cap from 1 to 1,000,000.':'Low / typical / high. Low confidence. Draft only, excluding chat history and attachments.')+warning
+}
+$('predict').oninput=previewDraft
+$('clearDraft').onclick=()=>{$('draft').value='';previewDraft()}
+
 let snapshot
 $('exportData').onclick=()=>{
  const link=document.createElement('a')
@@ -121,7 +161,7 @@ if(location.origin==='https://limitly-rho.vercel.app'){
   if(!state)return
   const ready=state==='connected'
   $('connection').textContent=ready?'Extension connected':'Sync paused · Check browser storage and reload'
-  document.querySelector('h1 + p').textContent=ready?'Limitly v3.21.0 · Automatic tracking · This browser only':'Limitly v3.21.0 · Counts pending'
+  document.querySelector('h1 + p').textContent=ready?'Limitly v3.22.0 · Automatic tracking · This browser only':'Limitly v3.22.0 · Counts pending'
   if(ready&&!$('guide').dataset.initialized){
    $('guide').open=false
    $('guide').dataset.initialized='true'

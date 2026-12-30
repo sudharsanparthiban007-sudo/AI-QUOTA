@@ -654,3 +654,27 @@ test('optional chat counters require trusted sends and new turns without reading
   assert.throws(()=>observation({...body,quantity:2}))
  }
 })
+
+test('web prompt meter shows ranges, separates blank rates from free use and keeps drafts out of storage',()=>{
+ const nodes={},el=id=>nodes[id]??={value:'',replaceChildren(){},append(){}}
+ const document={getElementById:el,body:{classList:{toggle(){}}},querySelector:()=>({}),createElement:()=>({append(){}})}
+ const ctx={TextEncoder,document,location:{origin:'https://example.vercel.app'},localStorage:{getItem(){},setItem(){throw Error('Unexpected write')}},setInterval(){}}
+ runInNewContext(readFileSync('web/index.html','utf8').split('<script>')[1].split('</script>')[0],ctx)
+ const p=ctx.promptEstimate(100,'Summary',1000,2,5,1)
+ assert.deepEqual(Array.from(p.input),[20,29,50])
+ assert.equal(p.output[1],250)
+ assert.equal(p.cost[1],1308/1e6)
+ assert.equal(p.credits[2],1.05)
+ assert.equal(ctx.promptEstimate(10,'Coding',0),null)
+ assert.equal(ctx.promptEstimate(10,'Coding',500,0,0).cost[1],0)
+ el('draft').value='private draft'
+ el('cap').valueAsNumber=1000
+ el('creditRate').valueAsNumber=2
+ el('available').valueAsNumber=0
+ el('predict').oninput()
+ assert.match(el('confidence').textContent,/shortfall/)
+ assert.equal(el('costBand').textContent,'Unknown')
+ el('clearDraft').onclick()
+ assert.equal(el('draft').value,'')
+ assert.equal(el('creditBand').textContent,'Unknown')
+})
