@@ -14,11 +14,22 @@ async function record(id){
 }
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
  const {id,provider,metric,used}=message
- if(sender.url&&sender.url===chrome.runtime.getURL('popup.html')&&sender.id===chrome.runtime.id){
+ const popup=sender.url&&sender.url===chrome.runtime.getURL('popup.html')&&sender.id===chrome.runtime.id
+ const allowed=({'https://claude.ai':'Claude','https://chatgpt.com':'ChatGPT','https://gemini.google.com':'Gemini'})[sender.origin]
+ if(popup||provider&&provider===allowed&&sender.frameId===0){
+  if(!popup&&provider==='Claude'&&!/^https:\/\/claude\.ai\/settings\/usage\/?([?#].*)?$/.test(sender.url))return
   if(!['ChatGPT','Claude','Gemini'].includes(provider)||metric!=='Percent'||!Number.isFinite(used)||used<0||used>100)return
-  const key=crypto.randomUUID()
-  storage.set({['send:'+key]:{id:key,time:Date.now(),provider,metric,used,limit:100,reset:null}})
-   .then(()=>{reply(true);retry()},()=>reply(false))
+  const marker='last'+provider
+  ;(async()=>{
+   const state=await storage.get(['desktop','watch'+provider,marker])
+   if(!state.desktop||!popup&&!state['watch'+provider])return false
+   const last=state[marker],time=Date.now()
+   if(last?.used===used&&time-last.time<60000)return true
+   const key=crypto.randomUUID()
+   await storage.set({[marker]:{used,time},['send:'+key]:{id:key,time,provider,metric,used,limit:100,reset:null}})
+   retry()
+   return true
+  })().then(reply,()=>reply(false))
   return true
  }
  if(sender.origin!=='https://chatgpt.com'||sender.frameId!==0||

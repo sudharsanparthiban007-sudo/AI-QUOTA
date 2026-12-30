@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Limitly - ChatGPT counter",
-  "version": "3.3.0",
+  "name": "Limitly - Local AI usage",
+  "version": "3.12.0",
   "permissions": [
     "storage",
     "alarms",
@@ -34,5 +34,9 @@
         "dashboard.js"
       ]
     }
+  ],
+  "optional_host_permissions": [
+    "https://claude.ai/*",
+    "https://gemini.google.com/*"
   ]
 }

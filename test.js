@@ -351,3 +351,18 @@ test('portable tagged bundle recovery to a separate tree',()=>{
   assert.equal(git('-C',copy,'rev-parse','HEAD').toString(),at('rev-parse','v1.0.0^{}').toString())
  }finally{rmSync(d,{recursive:true})}
 })
+
+test('automatic quota capture is opt-in, rejects mismatched providers and queues a single repeated snapshot',async()=>{
+ const listeners={},saved={desktop:true,watchClaude:true}
+ const on=key=>({addListener:f=>listeners[key]=f})
+ const chrome={action:{setBadgeText(){}},storage:{local:{get:()=>({...saved}),set:v=>Object.assign(saved,v)}},
+  alarms:{onAlarm:on('alarm'),get:()=>true},runtime:{onInstalled:on('install'),onMessage:on('message'),onStartup:on('start'),getURL:()=> 'chrome-extension://test/popup.html',sendNativeMessage:async()=>({ok:false})}}
+ runInNewContext(readFileSync('extension/worker.js','utf8'),{chrome,crypto})
+ const message={provider:'Claude',metric:'Percent',used:55,limit:100,reset:null}
+ const sender={frameId:0,origin:'https://claude.ai',url:'https://claude.ai/settings/usage'}
+ const send=()=>new Promise(resolve=>listeners.message(message,sender,resolve))
+ assert.equal(listeners.message({...message,provider:'Gemini'},sender,()=>{}),undefined)
+ assert.equal(await send(),true);assert.equal(await send(),true)
+ assert.equal(Object.keys(saved).filter(k=>k.startsWith('send:')).length,1)
+ saved.watchClaude=false;assert.equal(await send(),false)
+})
