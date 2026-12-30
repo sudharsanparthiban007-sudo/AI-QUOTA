@@ -1,4 +1,5 @@
 const providerRules={
+ Claude:{origin:'https://claude.ai',route:/^\/(?:settings\/usage\/?$|upgrade(?:\/|$))/,metrics:['Session','Weekly','Sonnet','Opus'],states:['restricted']},
  Gemini:{origin:'https://gemini.google.com',route:/^\/(?:u\/\d+\/)?usage\/?$/,metrics:['Current','Weekly']}
 }
 let providerTail=Promise.resolve()

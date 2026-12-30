@@ -34,7 +34,7 @@ export function report(rows,{metric='Messages',period='Daily'}={},now=Date.now()
   const eta=prior&&remaining!==null&&r.reset?r.time+remaining*(r.time-prior.time)/(r.used-prior.used):null
   if(rule?.enabled!==false){
    if(expired)alerts.push([r,'Reset due. Refresh snapshot'])
-   else if(['Percent','Current','Weekly','5-hour'].includes(r.metric)&&pct>=80)alerts.push([r,r.metric+' limit · '+[95,90,80].find(v=>pct>=v)+'% alert · '+pct.toFixed(1)+'% used'])
+   else if(['Percent','Session','Sonnet','Opus','Current','Weekly','5-hour'].includes(r.metric)&&pct>=80)alerts.push([r,r.metric+' limit · '+[95,90,80].find(v=>pct>=v)+'% alert · '+pct.toFixed(1)+'% used'])
    else if(pct!==null&&pct>=(rule?.threshold??80))alerts.push([r,r.metric+' at '+pct.toFixed(1)+'%'])
    if(now-r.time>(rule?.staleHours??24)*3600000)alerts.push([r,'Stale snapshot'])
   }

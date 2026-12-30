@@ -6,7 +6,7 @@ async function run(preview,opening=false){
   const [tab]=await chrome.tabs.query({active:true,currentWindow:true})
   const provider=({'https://chatgpt.com':'ChatGPT','https://claude.ai':'Claude','https://gemini.google.com':'Gemini'})[new URL(tab.url).origin]
 
-  if(!preview&&['Gemini'].includes(provider)){
+  if(!preview&&['Gemini','Claude'].includes(provider)){
    const [{result}]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:readProvider})
    if(!result){
     if(opening)return

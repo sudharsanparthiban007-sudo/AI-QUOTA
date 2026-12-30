@@ -6,7 +6,7 @@ export const number=v=>Number.isFinite(v)&&v>=0&&v<=1e12
 export const name=v=>typeof v==='string'&&/^[\p{L}\p{N}][\p{L}\p{N} ._:/@+-]{0,79}$/u.test(v)
 export const date=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)&&!isNaN(Date.parse(v))&&new Date(v).toISOString().startsWith(v)
 export const one=(...list)=>v=>list.includes(v)
-const windows={'5-hour':['Codex'],Weekly:['Codex','Gemini'],Current:['Gemini']}
+const windows={'5-hour':['Codex'],Weekly:['Codex','Gemini','Claude'],Session:['Claude'],Sonnet:['Claude'],Opus:['Claude'],Current:['Gemini']}
 export const metrics=['Messages','Credits','Tokens','Generation','Edit','Upload','Analysis','Percent',...Object.keys(windows)]
 export const rules={
  Account:{plan:name,enabled:v=>typeof v==='boolean'},

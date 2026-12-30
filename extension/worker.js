@@ -68,7 +68,7 @@ chrome.runtime.onInstalled.addListener(async details=>{
  if(details.previousVersion?.startsWith('1.'))await storage.set({desktop:true})
  if(chrome.scripting){
   const scripts=await chrome.scripting.getRegisteredContentScripts()
-  for(const {id} of scripts)if(['watchgemini'].includes(id))await chrome.scripting.updateContentScripts([{id,js:['provider-read.js','provider-watch.js']}])
+  for(const {id} of scripts)if(['watchgemini','watchclaude'].includes(id))await chrome.scripting.updateContentScripts([{id,js:['provider-read.js','provider-watch.js']}])
  }
  await retry()
 })

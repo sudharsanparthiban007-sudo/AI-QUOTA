@@ -470,7 +470,7 @@ test('extension dispatch and hosted panel show remaining, countdown and stale re
 })
 
 function readUsage(url,items,now=Date.now()){
- const anchors=items.map(([label,text])=>({textContent:label,parentElement:{innerText:text},getClientRects:()=>[1],checkVisibility:()=>true}))
+ const anchors=items.map(([label,text])=>({innerText:text,textContent:label,parentElement:{innerText:text},getClientRects:()=>[1],checkVisibility:()=>true}))
  return runInNewContext(readFileSync('extension/provider-read.js','utf8')+'\nreadProvider()',{location:new URL(url),document:{querySelectorAll:()=>anchors},Date:class extends Date{static now(){return now}}})
 }
 async function saveUsage(msg){
@@ -493,4 +493,17 @@ test('Gemini Usage handles year rollover, true zero and ambiguous text',async()=
  assert.equal(readUsage(url,[['Weekly limit','0% used 40% used']]).status,'unsupported')
  const rows=await saveUsage(readUsage(url,items))
  assert.match(JSON.stringify(report(rows).alerts),/90% alert/)
+})
+
+test('Claude separates session, all models and model limits from plan restrictions',async()=>{
+ const url='https://claude.ai/settings/usage'
+ const items=[['Current session','Current session Resets in 2 hr 5 min 11% used'],['All models','All models 81% used'],['Sonnet only','Sonnet only 25% remaining']]
+ const m=readUsage(url,items)
+ assert.ok(Math.abs(m.rows[0].reset-Date.now()-7500000)<5000)
+ const rows=await saveUsage(m)
+ assert.deepEqual(rows.map(r=>r.used),[11,81,75])
+ assert.equal(readUsage('https://claude.ai/chat/123',items),null)
+ const gate=readUsage('https://claude.ai/upgrade',[['','Usage settings are only available on Pro, Max, and Ultra plans.']])
+ assert.equal(gate.status,'restricted')
+ assert.equal((await saveUsage(gate)).length,0)
 })

@@ -39,7 +39,7 @@ function timeline(items){
 const historyOf=(...kinds)=>timeline(rows.filter(r=>kinds.includes(r.kind)))
 const warnings=()=>report.alerts.map(([r,msg])=>'<p class="warn">'+esc(identity(r))+' · '+esc(msg)+' · '+stamp(r.time)+'</p>').join('')||'<p>No current warnings from recorded data.</p>'
 const totals=t=>Object.entries(t).map(([k,v])=>'<p>'+esc(k)+' <b>'+fmt(v)+'</b></p>').join('')||'No costs recorded'
-const quotas=()=>cards(report.quotas.map(r=>card(identity(r),'<strong>'+fmt(r.remaining)+'</strong>'+esc(r.metric)+(r.provider==='Codex'?' shared · % remaining':['Percent','Current','Weekly'].includes(r.metric)?' % remaining':' remaining')+(r.pct!==null&&!r.expired?'<progress max="100" value="'+Math.min(100,r.pct)+'"></progress>':'')+'<p>'+r.used+' used of '+(r.limit??'unknown')+'<br>Reset '+stamp(r.reset)+'</p>'+(r.eta?'<p>Estimated exhaustion '+stamp(r.eta)+' · linear trend</p>':''),r.source+' · '+stamp(r.time))))
+const quotas=()=>cards(report.quotas.map(r=>card(identity(r),'<strong>'+fmt(r.remaining)+'</strong>'+esc(r.metric)+(r.provider==='Codex'?' shared · % remaining':['Percent','Session','Sonnet','Opus','Current','Weekly'].includes(r.metric)?' % remaining':' remaining')+(r.pct!==null&&!r.expired?'<progress max="100" value="'+Math.min(100,r.pct)+'"></progress>':'')+'<p>'+r.used+' used of '+(r.limit??'unknown')+'<br>Reset '+stamp(r.reset)+'</p>'+(r.eta?'<p>Estimated exhaustion '+stamp(r.eta)+' · linear trend</p>':''),r.source+' · '+stamp(r.time))))
 function render(){
  $('title').textContent=page
  $('date').textContent='LOCAL DATA  /  '+new Date().toLocaleDateString('en-IN',{dateStyle:'medium'})

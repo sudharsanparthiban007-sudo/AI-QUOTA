@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Limitly - Local AI usage",
-  "version": "3.15.0",
+  "version": "3.16.0",
   "permissions": [
     "storage",
     "alarms",

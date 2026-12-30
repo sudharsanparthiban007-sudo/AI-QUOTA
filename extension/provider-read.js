@@ -35,6 +35,13 @@ function readProvider(){
  if(provider==='Gemini'){
   if(!/^\/(?:u\/\d+\/)?usage\/?$/.test(path))return null
   labels={'current usage':'Current','weekly limit':'Weekly'}
+
+ }else if(provider==='Claude'){
+  if(/^\/upgrade(?:\/|$)/.test(path)){
+   return [...document.querySelectorAll('[role="dialog"],dialog,h1,h2,p,div')].some(el=>visible(el)&&/^Usage settings are only available on .{1,100} plans\./i.test(clean(el.innerText||'')))?outcome('restricted'):null
+  }
+  if(!/^\/settings\/usage\/?$/.test(path))return null
+  labels={'current session':'Session','all models':'Weekly','sonnet only':'Sonnet','opus only':'Opus'}
  }else return null
  const found=new Map(),conflicts=new Set()
  const anchors=scope.querySelectorAll('h1,h2,h3,h4,h5,span,p,div,strong,summary,[role="heading"]')
