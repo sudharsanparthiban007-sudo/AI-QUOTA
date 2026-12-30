@@ -845,3 +845,16 @@ test('phone warnings include fresh thresholds and zero credits and omit old or r
  assert.deepEqual(Array.from(results,r=>r.level),[80,90,95,0])
  assert.equal(readFileSync('web/index.html','utf8').split('id=phoneNotify').length,2)
 })
+
+test('hosted connections are separate and support back navigation',()=>{
+ const html=readFileSync('web/index.html','utf8')
+ const home=html.split('<div id=overview>')[1].split('<div id=connections')[0]
+ assert.ok(home.includes('id=total')&&!home.includes('id=devices')&&!home.includes('id=setup'))
+ const nodes={},ctx={location:{hash:''},document:{},window:{scrollTo(){},addEventListener(){}},$:id=>nodes[id]??={setAttribute(){},removeAttribute(){}}}
+ runInNewContext(html.split('<script>')[2].split('</script>')[0],ctx)
+ for(const hash of ['','#connections','#overview']){
+  ctx.location.hash=hash;ctx.showPage()
+  assert.equal(nodes.overview.hidden,hash==='#connections')
+  assert.equal(nodes.connections.hidden,hash!=='#connections')
+ }
+})
