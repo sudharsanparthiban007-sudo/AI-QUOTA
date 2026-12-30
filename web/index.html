@@ -6,13 +6,23 @@ header,.row{display:flex;align-items:center;justify-content:space-between;gap:10
 <header><span style="display:flex;align-items:center;gap:10px"><img src="/icon-192.png" width=34 height=34 style="border-radius:10px" alt="">Limitly</span><div class=row><button id=installApp class=primary hidden>Install app</button><button id=theme>Switch theme</button></div></header><small id=appStatus role=status></small><p id=phoneHelp hidden>On Android, use the browser menu to add Limitly to your home screen. Activity stays on this device unless you import or sync it.</p>
 <div class=row><div><h1>AI usage</h1><p>Local activity · Personal targets only</p></div><button class=primary id=add>＋ Log a message</button></div>
 <section id=setup hidden>
-<div class=row><strong style="font-size:18px;letter-spacing:0" id=connection>Connect Limitly v4.1.0</strong>
-<a href="/Limitly-Extension-v4.1.0.zip" download style="color:inherit;font-weight:600">Download extension v4.1.0 (.zip)</a></div>
+<div class=row><strong style="font-size:18px;letter-spacing:0" id=connection>Connect Limitly v4.2.0</strong>
+<a href="/Limitly-Extension-v4.2.0.zip" download style="color:inherit;font-weight:600">Download extension v4.2.0 (.zip)</a></div>
 <details id=guide><summary style="cursor:pointer;margin-top:12px">Set up automatic tracking</summary>
 <ol><li>Extract the ZIP. In Chrome, Brave or Edge, open Extensions and turn on Developer mode.</li>
 <li>Updating? Replace the files in your existing extension folder and click Reload. For a new installation choose Load unpacked and select the folder containing manifest.json.</li>
 <li>Refresh ChatGPT and this page in the same browser profile. The extension saves send times and IDs locally, even when this page is closed.</li></ol>
 <small>For automatic Claude and Gemini message counts, enable chat activity in extension settings. Open Limitly on Gemini or Claude Usage, or Antigravity Settings &gt; Usage. For Codex and ChatGPT, visit ChatGPT Usage. Desktop users can enable the optional Windows app connection in extension options.</small></details></section>
+<div id=deviceData hidden></div>
+<section id=received hidden style="margin-top:16px"></section>
+<section style="margin:16px 0" id=devices><details><summary style="font-weight:700;cursor:pointer">Sync phone &amp; laptop</summary>
+<p>Send today's activity totals and last known quota readings. No drafts, individual message history, account names or keys are included. Keep your passphrase safe.</p>
+<label>Shared passphrase <input style="width:min(100%,320px)" type=password id=passphrase minlength=12 maxlength=256 autocomplete=off placeholder="12 or more characters"></label>
+<div id=cloudControls></div>
+<p><button id=saveDevice>Save encrypted snapshot</button></p>
+<p><label>Snapshot on this device <input type=file id=phoneFile style="width:100%"></label></p>
+<div class=row><button class=primary id=loadDevice>Open file</button><button id=unlockDevice>Unlock saved copy</button><button id=lockDevice>Lock</button><button id=forgetDevice>Forget copy</button></div>
+<p id=transferStatus role=status></p></details></section>
 <div id=status role=status></div>
 <main><section><h2>Messages today</h2><strong id=total>–</strong> <small id=target></small><progress id=meter hidden></progress><p id=summary></p>
 <p id=byProvider></p><form id=settings><label>Daily target across chats <input type=number min=0 max=100000 required id=goal></label> <button>Save</button></form><p>Set 0 to disable. Resets at local midnight.</p></section>
@@ -48,7 +58,7 @@ document.body.classList.toggle('dark',localStorage.dark==='true')
 $('theme').onclick=()=>localStorage.dark=document.body.classList.toggle('dark')
 const offline=location.origin!=='http://127.0.0.1:14767'
 if(offline){
- document.querySelector('h1 + p').textContent='Limitly v4.1.0 · This browser only · Manual tracking'
+ document.querySelector('h1 + p').textContent='Limitly v4.2.0 · This browser only · Manual tracking'
  $('help').textContent='Merge a Limitly export from your desktop to add missing messages. Your current target stays unchanged. Export before clearing browser data.'
  $('importData').hidden=false
 }
@@ -161,7 +171,7 @@ if(location.origin==='https://limitly-rho.vercel.app'){
   if(!state)return
   const ready=state==='connected'
   $('connection').textContent=ready?'Extension connected':'Sync paused · Check browser storage and reload'
-  document.querySelector('h1 + p').textContent=ready?'Limitly v4.1.0 · Automatic tracking · This browser only':'Limitly v4.1.0 · Counts pending'
+  document.querySelector('h1 + p').textContent=ready?'Limitly v4.2.0 · Automatic tracking · This browser only':'Limitly v4.2.0 · Counts pending'
   if(ready&&!$('guide').dataset.initialized){
    $('guide').open=false
    $('guide').dataset.initialized='true'
@@ -173,5 +183,5 @@ if(location.origin==='https://limitly-rho.vercel.app'){
  updateConnection()
 }
 sync();setInterval(()=>sync(),5000)
-</script><script src="/mobile.js"></script></html>
+</script><script src="/mobile.js"></script><script src="/transfer.js"></script></html>
 

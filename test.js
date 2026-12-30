@@ -603,7 +603,7 @@ test('Vercel publishes only the mobile shell and matching extension',t=>{
  t.after(()=>rmSync(dir,{recursive:true}))
  buildWeb(dir)
  const name='Limitly-Extension-v'+JSON.parse(readFileSync('package.json')).version+'.zip'
- assert.deepEqual(listOutput(dir).sort(),[name,'icon-192.png','icon-512.png','index.html','manifest.webmanifest','mobile.js','sw.js'])
+ assert.deepEqual(listOutput(dir).sort(),[name,'icon-192.png','icon-512.png','index.html','manifest.webmanifest','mobile.js','sw.js','transfer.js'])
  assert.deepEqual(readFileSync(join(dir,'index.html')),readFileSync('web/index.html'))
  const zip=readFileSync(join(dir,name))
  let offset=0
@@ -792,4 +792,20 @@ test('mobile icons have declared dimensions and offline cache excludes private r
  assert.equal(get(origin+'/','POST'),undefined)
  assert.equal(get('https://example.org/'),undefined)
  assert.equal(get(origin+'/auth'),undefined)
+})
+
+test('phone transfer encrypts only validated readings and daily activity, excludes private fields and rejects a wrong passphrase',async()=>{
+ const ctx={crypto,TextEncoder,TextDecoder,btoa,atob}
+ const tx=runInNewContext(readFileSync('web/transfer.js','utf8')+'\ntransfers',ctx)
+ const time=Date.now(),pass='test credentials only'
+ const data={time,totals:[4,3,1,2,0],draft:'private',rows:[{name:'Gemini',metric:'Weekly',value:0,time,reset:null,account:'private'}]}
+ const raw=await tx.seal(data,pass)
+ assert.ok(!raw.includes('Gemini'))
+ const result=await tx.open(raw,pass)
+ assert.equal(result.rows[0].value,0)
+ assert.ok(!JSON.stringify(result).includes('private'))
+ await assert.rejects(tx.open(raw,pass+'y'))
+ await assert.rejects(tx.seal(data,'short'))
+ data.rows[0].value=200
+ assert.throws(()=>tx.clean(data))
 })

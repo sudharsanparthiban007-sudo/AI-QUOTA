@@ -48,7 +48,7 @@ export function buildWeb(out){
  const zip=extensionZip(files)
  mkdirSync(out,{recursive:true})
  for(const n of [192,512])writeFileSync(join(out,'icon-'+n+'.png'),appIcon(n))
- for(const path of ['sw.js','manifest.webmanifest','mobile.js'])writeFileSync(join(out,path),readFileSync('web/'+path,'utf8').replaceAll('__VERSION__',version))
+ for(const path of ['sw.js','manifest.webmanifest','mobile.js','transfer.js'])writeFileSync(join(out,path),readFileSync('web/'+path,'utf8').replaceAll('__VERSION__',version))
  writeFileSync(join(out,name),zip)
  writeFileSync(join(out,'index.html'),page)
 }

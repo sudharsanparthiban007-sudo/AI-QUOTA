@@ -1,4 +1,4 @@
-# Limitly 4.1.0 for Windows
+# Limitly 4.2.0 for Windows
 
 This local-first build uses Node.js 26, SQLite, a Windows .NET Framework helper, and an Edge app window with a browser fallback. It keeps the hosted counter independent. There is no mandatory cloud account. No AI models run locally.
 
@@ -31,6 +31,10 @@ Use Node.js 26 ARM64 on Snapdragon, or x64 on Intel and AMD. The launcher report
 ## Android home screen app
 
 Open https://limitly-rho.vercel.app/ in Chrome on Android. Use Install app or the browser menu to add to the home screen. After Offline access ready appears the dashboard and prompt meter can open offline. Browser storage is local to each device. No Android-wide message capture is included.
+
+## Phone snapshot
+
+On the hosted dashboard in the paired browser, expand Sync phone & laptop. Use a unique 12+ character passphrase, save the encrypted file and transfer it to your phone. Open the file on the phone under the same section with the passphrase. Only today’s totals and the latest quota readings are included. A saved copy stays encrypted in browser storage. Lock hides the open snapshot. Forget removes the browser copy.
 
 ## Start
 
