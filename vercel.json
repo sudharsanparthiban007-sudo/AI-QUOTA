@@ -1,0 +1,4 @@
+{
+  "buildCommand": "node build-web.js",
+  "outputDirectory": "dist"
+}
