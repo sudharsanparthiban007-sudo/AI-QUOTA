@@ -8,8 +8,8 @@ export async function vault(scope,purpose,operation,key=''){
  if(operation==='save'&&(typeof key!=='string'||!/^\S{10,500}$/.test(key)))throw Error()
  const id=createHash('sha256').update(JSON.stringify([scope.provider,scope.profile,scope.account,purpose])).digest('hex')
  return new Promise((resolve,reject)=>{
-  const exe=join(process.env.SystemRoot,'System32/WindowsPowerShell/v1.0/powershell.exe')
-  const child=execFile(exe,['-NoProfile','-NonInteractive','-File',fileURLToPath(new URL('./vault.ps1',import.meta.url)),id,operation],{windowsHide:true,timeout:10000},(e,out)=>e?reject(Error('Credential operation failed')):resolve(out.trim()))
+  const exe=fileURLToPath(new URL('./LimitlyHost.exe',import.meta.url))
+  const child=execFile(exe,[id,operation],{windowsHide:true,timeout:10000},(e,out)=>e?reject(Error('Credential operation failed')):resolve(out.trim()))
   child.stdin.on('error',()=>{})
   child.stdin.end(key)
  })
@@ -28,3 +28,4 @@ export async function countInput({provider,model},draft,key,request=fetch){
  if(!Number.isSafeInteger(count)||count<0)throw Error()
  return count
 }
+

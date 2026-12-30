@@ -16,8 +16,9 @@ $config.origin="chrome-extension://$ExtensionId/"
 $manifest=Join-Path $dir 'app.limitly.bridge.json'
 $utf8=New-Object System.Text.UTF8Encoding($false)
 [IO.File]::WriteAllText($path,($config|ConvertTo-Json),$utf8)
-$hostConfig=@{name='app.limitly.bridge';description='Limitly local usage relay';path=(Resolve-Path .\bridge.cmd).Path;type='stdio';allowed_origins=@($config.origin)}
+$hostConfig=@{name='app.limitly.bridge';description='Limitly local usage relay';path=(Resolve-Path .\LimitlyHost.exe).Path;type='stdio';allowed_origins=@($config.origin)}
 [IO.File]::WriteAllText($manifest,($hostConfig|ConvertTo-Json),$utf8)
 New-Item -Path $key -Force | Out-Null
 Set-Item -Path $key -Value $manifest
 Write-Output 'Paired. Enable the Windows connection in extension options.'
+

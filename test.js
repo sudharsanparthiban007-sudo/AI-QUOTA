@@ -190,7 +190,7 @@ test('pairing installer has valid syntax and extension uses native transport wit
  const m=JSON.parse(readFileSync('extension/manifest.json'))
  assert.ok(m.permissions.includes('nativeMessaging'))
  assert.equal(m.host_permissions,undefined)
- assert.match(readFileSync('bridge.cmd','utf8'),/native.js/)
+ assert.match(readFileSync('LimitlyHost.cs','utf8'),/native.js/)
 })
 
 test('provider adapters support visible percent only, decimal commas, missing and ambiguous panels, private preview',()=>{
@@ -299,4 +299,15 @@ test('opt-in API counting uses fixed provider hosts, blocks redirects, rejects m
   await assert.rejects(countInput(scope,'test','dummy',async()=>({ok:true,json:async()=>({})})))
  }
  await assert.rejects(countInput({provider:'Antigravity',model:'test'},'test','dummy'))
+})
+
+
+import {vault} from './provider.js'
+test('Windows protected credential round trip and deletion',{skip:process.platform!=='win32'},async()=>{
+ const scope={provider:'Claude',account:crypto.randomUUID(),profile:'Test'}
+ try{
+  await vault(scope,'count','save','test-value-only')
+  assert.equal(await vault(scope,'count','read'),'test-value-only')
+ }finally{await vault(scope,'count','clear')}
+ await assert.rejects(vault(scope,'count','read'))
 })
