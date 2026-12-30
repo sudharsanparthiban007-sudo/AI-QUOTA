@@ -1,7 +1,7 @@
 (()=>{
  const web=location.origin==='https://limitly-rho.vercel.app'
  const links={
-  Antigravity:['https://antigravity.google.com/','Open Antigravity (Settings > Usage)'],
+  Antigravity:['https://antigravity.google.com/remote','Open Antigravity (Settings > Usage)'],
   Claude:['https://claude.ai/settings/usage','Open Usage'],
   Gemini:['https://gemini.google.com/usage','Open Usage']
  }
@@ -33,7 +33,7 @@
   const saved=await chrome.storage.local.get(panels.flatMap(p=>['quota'+p.name,'watch'+p.name]))
   for(const {name,mode,data,history,log} of panels){
    const snapshot=saved['quota'+name]
-   mode.textContent=saved['watch'+name]?'Automatic · on the usage page':'On demand · use Read visible usage in the popup'
+   mode.textContent=saved['watch'+name]?'Automatic · on the usage page':'On demand · open Limitly on the usage page'
    data.replaceChildren();log.replaceChildren()
    history.hidden=!snapshot?.history.length
    for(const r of snapshot?.history.slice(0,20)||[])log.append(element('p',r.metric+' · '+percent(100-r.used)+' left · '+time(r.time)))

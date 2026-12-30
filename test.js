@@ -519,3 +519,17 @@ test('Antigravity only accepts explicit model percentages inside usage views',as
  assert.throws(()=>observation({...rows[0],metric:'Percent'}))
  assert.equal(readUsage(url+'usage',[['Gemini Pro','Gemini Pro 45%']]).status,'unsupported')
 })
+
+test('Antigravity remote Settings dialog reports Gemini weekly remaining without guessing resets',async()=>{
+ const visible={getClientRects:()=>[1],checkVisibility:()=>true}
+ const dialog={...visible,innerText:'Plan\nGemini Models\nWeekly Limit Remaining\n100%',querySelectorAll:()=>[{...visible,innerText:'Usage'}]}
+ const read=()=>runInNewContext(readFileSync('extension/provider-read.js','utf8')+'\nreadProvider()',{location:new URL('https://antigravity.google.com/remote'),URLSearchParams,document:{querySelectorAll:()=>[dialog]}})
+ const [row]=await saveUsage(read())
+ assert.equal(row.metric,'Gemini weekly')
+ assert.equal(row.used,0)
+ assert.equal(row.reset,null)
+ dialog.innerText+='\nGemini Models Weekly Limit Remaining 5%'
+ assert.equal(read().status,'unsupported')
+ dialog.querySelectorAll=()=>[]
+ assert.equal(read(),null)
+})

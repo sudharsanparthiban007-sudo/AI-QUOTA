@@ -51,6 +51,11 @@ function readProvider(){
     [...d.querySelectorAll('h1,h2,h3,[role="heading"],[role="tab"][aria-selected="true"]')].some(n=>visible(n)&&/^(models? & )?usage$/i.test(clean(n.innerText))))
    if(!scope)return null
   }
+  const weekly=[...clean(scope.innerText||'').matchAll(/\bGemini Models\s*Weekly Limit Remaining\s*:?\s*(\d{1,3}(?:\.\d+)?)\s*%/gi)]
+  if(weekly.length){
+   if(weekly.length!==1||Number(weekly[0][1])>100)return outcome('unsupported')
+   return outcome('observed',[{metric:'Gemini weekly',used:Number((100-Number(weekly[0][1])).toFixed(3)),reset:null}])
+  }
   labels={'gemini pro':'Gemini Pro','gemini flash':'Gemini Flash','claude':'Claude models','claude models':'Claude models','gpt-oss':'GPT-OSS'}
   for(const node of scope.querySelectorAll('h2,h3,h4,div,p,span,strong')){
    if(node.childElementCount||!visible(node))continue
