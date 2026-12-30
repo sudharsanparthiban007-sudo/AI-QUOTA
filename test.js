@@ -595,3 +595,24 @@ test('only an enabled provider can save a credit label in its own slot',async()=
  assert.equal(await send('https://gemini.google.com',0),true)
  assert.equal(saved.balanceGemini.amount,0)
 })
+
+import {buildWeb} from './build-web.js'
+import {readdirSync as listOutput} from 'node:fs'
+test('Vercel publishes just the web page and the matching extension',t=>{
+ const dir=mkdtempSync(join(tmpdir(),'limitly-build-'))
+ t.after(()=>rmSync(dir,{recursive:true}))
+ buildWeb(dir)
+ const name='Limitly-Extension-v'+JSON.parse(readFileSync('package.json')).version+'.zip'
+ assert.deepEqual(listOutput(dir).sort(),[name,'index.html'])
+ assert.deepEqual(readFileSync(join(dir,'index.html')),readFileSync('web/index.html'))
+ const zip=readFileSync(join(dir,name))
+ let offset=0
+ for(const file of JSON.parse(readFileSync('distribution.json')).filter(f=>f.startsWith('extension/'))){
+  assert.equal(zip.readUInt32LE(offset),0x04034b50)
+  const start=offset+30+zip.readUInt16LE(offset+26)
+  assert.equal(zip.toString('utf8',offset+30,start),file.slice(10))
+  offset=start+zip.readUInt32LE(offset+18)
+  assert.deepEqual(zip.subarray(start,offset),readFileSync(file))
+ }
+ assert.equal(zip.readUInt32LE(offset),0x02014b50)
+})

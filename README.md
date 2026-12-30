@@ -1,8 +1,8 @@
-# Limitly 3.19.0 for Windows
+# Limitly 3.19.1 for Windows
 
 This local-first build uses Node.js 26, SQLite, a Windows .NET Framework helper, and an Edge app window with a browser fallback. It keeps the hosted counter independent. There is no mandatory cloud account. No AI models run locally.
 
-Run package-v2.ps1 to build the versioned Vercel ZIP with the matching extension. Deploy only that ZIP to the web host. Keep desktop files local.
+Vercel builds the dashboard and matching extension from source with node build-web.js. Only dist is published. For manual upload, run package-v2.ps1 to build the versioned Vercel ZIP with the matching extension. Deploy only that ZIP to the web host. Keep desktop files local.
 
 ## Local Codex credits
 
