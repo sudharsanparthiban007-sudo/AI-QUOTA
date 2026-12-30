@@ -217,3 +217,20 @@ test('versioned prices, cache discounts, media and tools, distinct currencies an
  assert.equal(e.amount,8)
  assert.deepEqual(totals([e,record({kind:'Bill',currency:'INR',period:'2026-01-01',amount:90}),record({kind:'Subscription',amount:20,cycle:'Monthly',currency:'USD',renewal:'2026-01-03'})]),{'USD Estimate ':8,'INR Bill ':90,'USD Subscription Monthly':20})
 })
+
+import {predict,accuracy,pairs} from './meter.js'
+test('meter preserves no draft, needs five matching quota samples, measures coverage and model isolation',()=>{
+ const scope=record({kind:'Usage',metric:'Credits',quantity:1})
+ const req={scope,task:'Coding',bytes:120,budget:500,prompt:'private'}
+ const rows=[]
+ for(let i=0;i<5;i++){
+  const p=predict(rows,req)
+  assert.equal(p.impact,null)
+  assert.ok(!JSON.stringify(p).includes('private'))
+  rows.push(p,record({kind:'Actual',input:30,output:300,amount:null,currency:'USD',delta:i,predictionId:p.id}))
+ }
+ assert.deepEqual(predict(rows,req).impact,[0,2,4])
+ assert.equal(predict(rows,{...req,scope:{...scope,model:'Next'}}).samples,0)
+ assert.equal(accuracy(pairs(rows)).coverage,100)
+ assert.equal(accuracy(pairs(rows)).mae,25)
+})

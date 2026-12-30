@@ -1,3 +1,5 @@
+import {predict} from './meter.js'
+import {same} from './economy.js'
 import {estimate} from './economy.js'
 import {createServer} from 'node:http'
 import {randomBytes} from 'node:crypto'
@@ -37,8 +39,18 @@ export function desktop(file,port,secret,session){
     store.put(r);return json(true)
    }
    if(req.url==='/state')return json(store.all())
+   if(req.url==='/meter'){
+    const r=predict(store.all(),{...body,exact:null})
+    if(body.save)store.put(r)
+    return json(r)
+   }
    if(req.url==='/estimate'){const r=estimate(store.all(),body.scope,body.usage);store.put(r);return json(r)}
-   if(req.url==='/add'){if(['Estimate','Prediction'].includes(body.kind))throw Error();const r=record(body);store.put(r);return json(r)}
+   if(req.url==='/add'){if(['Estimate','Prediction'].includes(body.kind))throw Error();const r=record(body)
+    if(r.kind==='Actual'){
+     const rows=store.all()
+     if(!rows.some(p=>p.kind==='Prediction'&&p.id===r.predictionId&&same(p,r))||rows.some(a=>a.predictionId===r.predictionId))throw Error()
+    }
+    store.put(r);return json(r)}
    if(req.url==='/remove'&&validId(body.id))return json(store.db.prepare('DELETE FROM ledger WHERE id=?').run(body.id).changes)
    return json(false,404)
   }catch{return json(false,400)}
