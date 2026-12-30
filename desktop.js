@@ -1,3 +1,4 @@
+import {seal,unseal,csv} from './backup.js'
 import {report} from './report.js'
 import {predict} from './meter.js'
 import {same} from './economy.js'
@@ -38,6 +39,21 @@ export function desktop(file,port,secret,session){
     if(account&&!account.enabled)return json(false,409)
     if(account)Object.assign(r,{account:account.account,profile:account.profile,model:account.model})
     store.put(r);return json(true)
+   }
+   if(req.url==='/backup'||req.url==='/export'){
+    const rows=store.all().filter(r=>!body.profile||body.profile===r.profile)
+    if(req.url==='/backup')return json(await seal(rows,body.password))
+    return json(body.csv?csv(rows):{version:1,rows})
+   }
+   if(req.url==='/restore'){
+    const rows=body.pack?await unseal(body.pack,body.password):body.data?.version===1?body.data.rows.map(r=>({...r,source:'Manual'})):null
+    if(!Array.isArray(rows))throw Error()
+    return json(store.merge(rows))
+   }
+   if(req.url==='/prune'){
+    const days=store.all().find(x=>x.kind==='Retention')?.days
+    if(!days||days!==body.confirmDays)throw Error()
+    return json(store.db.prepare("DELETE FROM ledger WHERE time<? AND json_extract(body,'$.kind') IN ('Quota','Usage')").run(Date.now()-days*86400000).changes)
    }
    if(req.url==='/report'){
     const rows=store.all().filter(r=>['profile','account','provider','model'].every(k=>!body[k]||body[k]===r[k]))

@@ -246,3 +246,18 @@ test('reports isolate profiles, warn at threshold and discard expired quota fore
  assert.equal(report(rows,{},now+7200000).quotas[0].remaining,null)
  assert.equal(report(rows,{period:'Monthly'}).bars.length,12)
 })
+
+import {seal,unseal,csv} from './backup.js'
+test('encrypted export restores to a clean ledger, rejects tampering and wrong password',async()=>{
+ const row=record({kind:'Profile',profile:'Private name',role:'Owner'})
+ const password='local fixture only'
+ const pack=await seal([row],password)
+ assert.ok(!JSON.stringify(pack).includes(row.profile))
+ const l=ledger(':memory:')
+ assert.equal(l.merge(await unseal(pack,password)),1)
+ assert.deepEqual(l.all(),[row])
+ await assert.rejects(unseal(pack,password+'x'))
+ await assert.rejects(unseal({...pack,data:'xxxx'+pack.data.slice(4)},password))
+ assert.ok(csv([{profile:'=123'}]).includes("'=123"))
+ l.close()
+})
