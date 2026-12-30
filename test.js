@@ -166,3 +166,22 @@ test('local ledger rejects unknown fields, bad units and duplicate events, rolls
  assert.throws(()=>record({kind:'Quota',metric:'Percent',used:120,limit:100,reset:null}))
  l.close()
 })
+
+import {desktop} from './desktop.js'
+import {relay,frame} from './native.js'
+test('native frames reach authenticated desktop SQLite, block wrong origin, invalid sizes and replay',async t=>{
+ const config={port:14764,secret:'test-secret',origin:'chrome-extension://'+'a'.repeat(32)+'/'}
+ const s=desktop(':memory:',14764,config.secret,'session').listen(14764,'127.0.0.1')
+ t.after(()=>s.close())
+ await once(s,'listening')
+ const f=frame({id:crypto.randomUUID(),time:Date.now()})
+ for(let i=0;i<2;i++)assert.equal(await relay([f.subarray(0,2),f.subarray(2)],config.origin,config),true)
+ await assert.rejects(relay([f],'wrong',config))
+ await assert.rejects(relay([Buffer.alloc(2053)],config.origin,config))
+ await assert.rejects(relay([frame({bogus:true})],config.origin,config))
+ const origin='http://127.0.0.1:14764'
+ const state=key=>fetch(origin+'/state',{method:'POST',headers:{origin,authorization:'Bearer '+key,'content-type':'application/json'},body:'{}'})
+ assert.equal((await state('bad')).status,403)
+ const rows=await (await state('session')).json()
+ assert.equal(rows.length,1);assert.equal(rows[0].source,'Observed')
+})

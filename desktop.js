@@ -1,0 +1,57 @@
+import {createServer} from 'node:http'
+import {randomBytes} from 'node:crypto'
+import {readFileSync,writeFileSync,mkdirSync,existsSync,copyFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {ledger,record,validId} from './ledger.js'
+import {observation} from './native.js'
+export const token=()=>randomBytes(32).toString('hex')
+export function desktop(file,port,secret,session){
+ if(!secret||!session||secret===session)throw Error('Missing pairing')
+ const store=ledger(file),host='127.0.0.1:'+port
+ let since=0,hits=0
+ const server=createServer(async(req,res)=>{
+  function json(value,status=200){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value))}
+  try{
+   const origin=req.headers.origin
+   if(req.headers.host!==host||origin&&origin!=='http://'+host)return json(false,403)
+   if(req.method==='GET'&&['/','/app.js','/style.css'].includes(req.url)){
+    const name=req.url==='/'?'home.html':req.url.slice(1)
+    const body=readFileSync(new URL('./web/'+name,import.meta.url))
+    res.writeHead(200,{'Content-Type':({'home.html':'text/html','app.js':'text/javascript','style.css':'text/css'})[name]+'; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'",'Referrer-Policy':'no-referrer'})
+    return res.end(body)
+   }
+   if(req.url==='/health'&&req.method==='GET')return json({name:'Limitly',schema:1})
+   const native=req.url==='/native'
+   if(req.method!=='POST'||req.headers.authorization!=='Bearer '+(native?secret:session)||(!native&&!origin)||req.headers['content-type']!=='application/json')return json(false,403)
+   if(Date.now()-since>60000){since=Date.now();hits=0}
+   if(++hits>500)return json(false,429)
+   const chunks=[];let size=0
+   for await(const chunk of req){size+=chunk.length;if(size>(native?2048:8000000))return json(false,413);chunks.push(chunk)}
+   const body=JSON.parse(Buffer.concat(chunks).toString())
+   if(native){
+    const r=observation(body)
+    const account=store.all().find(x=>x.kind==='Account'&&x.provider===r.provider)
+    if(account&&!account.enabled)return json(false,409)
+    if(account)Object.assign(r,{account:account.account,profile:account.profile,model:account.model})
+    store.put(r);return json(true)
+   }
+   if(req.url==='/state')return json(store.all())
+   if(req.url==='/add'){const r=record(body);store.put(r);return json(r)}
+   if(req.url==='/remove'&&validId(body.id))return json(store.db.prepare('DELETE FROM ledger WHERE id=?').run(body.id).changes)
+   return json(false,404)
+  }catch{return json(false,400)}
+ })
+ server.on('close',()=>store.close())
+ return server
+}
+export function paths(){
+ const dir=join(process.env.LOCALAPPDATA||process.cwd(),'Limitly')
+ mkdirSync(dir,{recursive:true})
+ const file=join(dir,'usage.sqlite'),config=join(dir,'bridge.json')
+ if(!existsSync(file)&&existsSync('data/usage.sqlite')){
+  if(existsSync('data/usage.sqlite-wal'))throw Error('Close the old app before migration')
+  copyFileSync('data/usage.sqlite',file,1)
+ }
+ if(!existsSync(config))writeFileSync(config,JSON.stringify({secret:token(),port:14767,origin:''}),{flag:'wx'})
+ return {file,config,...JSON.parse(readFileSync(config,'utf8'))}
+}
