@@ -286,3 +286,17 @@ test('desktop HTTP integration renders all ten screens, records a quota, calcula
  assert.equal((await ctx.api('export')).rows.length,3)
  await assert.rejects(ctx.api('add',{kind:'Usage',quantity:0,metric:'Tokens'}))
 })
+
+import {countInput} from './provider.js'
+test('opt-in API counting uses fixed provider hosts, blocks redirects, rejects malformed results',async()=>{
+ for(const [provider,host] of [['ChatGPT','api.openai.com'],['Gemini','generativelanguage.googleapis.com'],['Claude','api.anthropic.com']]){
+  const scope={provider,model:'example'}
+  assert.equal(await countInput(scope,'test','dummy',async(url,opts)=>{
+   assert.equal(new URL(url).hostname,host);assert.equal(opts.redirect,'error')
+   assert.ok(!url.includes('dummy'));assert.ok(!opts.body.includes('dummy'))
+   return {ok:true,json:async()=>({totalTokens:9,input_tokens:9})}
+  }),9)
+  await assert.rejects(countInput(scope,'test','dummy',async()=>({ok:true,json:async()=>({})})))
+ }
+ await assert.rejects(countInput({provider:'Antigravity',model:'test'},'test','dummy'))
+})

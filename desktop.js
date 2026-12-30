@@ -1,3 +1,4 @@
+import {vault,countInput} from './provider.js'
 import {seal,unseal,csv} from './backup.js'
 import {report} from './report.js'
 import {predict} from './meter.js'
@@ -60,6 +61,16 @@ export function desktop(file,port,secret,session){
     return json(report(rows,body))
    }
    if(req.url==='/state')return json(store.all())
+   if(req.url==='/credential'){
+    if(!['save','clear'].includes(body.operation))throw Error()
+    await vault(body.scope,body.purpose,body.operation,body.key)
+    return json(true)
+   }
+   if(req.url==='/count'&&body.consent===true){
+    const key=await vault(body.scope,'count','read')
+    const exact=await countInput(body.scope,body.draft,key)
+    return json({count:exact,provider:body.scope.provider,source:'Verified',time:Date.now()})
+   }
    if(req.url==='/meter'){
     const r=predict(store.all(),{...body,exact:null})
     if(body.save)store.put(r)

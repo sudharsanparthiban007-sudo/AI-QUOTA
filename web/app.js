@@ -73,6 +73,7 @@ function render(){
   s=section('Estimate before sending','<p>The local estimate uses only draft size. The draft stays in this tab. Only ranges and task metadata are saved.</p>'+form('Prediction','<label class="wide">Draft<textarea name="draft" required rows="4" spellcheck="false"></textarea></label>'+choice('task','Task',['Coding','Debugging','Research','Writing','Summary','Analysis','Other'])+num('context','Context tokens',0)+num('budget','Output budget',1000),'Estimate and save'))+
   cards(rows.filter(x=>x.kind==='Prediction').slice(0,3).map(p=>card(identity(p),'<p>'+esc(p.task)+' · Low / expected / high</p>Input '+band(p.input)+'<br>Output '+band(p.output)+'<br>API '+(p.cost?esc(p.currency)+' '+band(p.cost):'Price unknown')+'<br>Quota units '+band(p.impact)+'<p>'+p.samples+' comparable tasks · '+(p.samples>=5?'Moderate':'Low')+' confidence</p>',stamp(p.time)+' · Estimated')))+
   section('Compare with actual usage',pending.length?form('Actual','<label>Saved prediction<select name="predictionId">'+pending.map(p=>'<option value="'+p.id+'">'+esc(identity(p))+' · '+p.task+' · '+stamp(p.time)+'</option>').join('')+'</select></label>'+num('input','Input tokens')+num('output','Output tokens')+num('delta','Quota delta (optional)','',true)+num('amount','Actual cost (optional)','',true)+money(),'Record outcome',false):'No outstanding predictions.')+
+  section('Official input count','Only use this separate form to send text to the selected provider. Requires a configured key and real model ID.'+form('Count','<label class="wide">Text for provider<textarea required name="draft"></textarea></label>','Send to provider for counting'))+
   section('Assumptions','Input uses 2–5 UTF-8 bytes per token plus context. Output uses 10–100% of the budget until five comparable outcomes are available. Later bands use historical percentiles. Keep quota units consistent. Media and tools are excluded.')+section('Prediction history',historyOf('Prediction','Actual'));break}
  case 'Analytics':{
   const accuracy=a=>a?'Samples '+a.samples+' · MAE '+fmt(a.mae)+' · Median error '+fmt(a.medianPct)+'% · Coverage '+fmt(a.coverage)+'%'+(a.drift?' · Recent error rising':''):'Insufficient history'
@@ -85,7 +86,7 @@ function render(){
   cards(report.members.map(m=>card(m.profile,'<strong>'+m.quantity+'</strong>'+metric+' logged<p>'+totals(m.totals)+'</p>',m.role)))+
   section('Share records','Exports include account labels and all records for the selected profile, across all providers. Clear the profile filter to include everyone.<p><button id="json">Export JSON</button> <button id="csv">Export CSV</button></p><label>Merge a JSON report as manual data<input id="import" type="file" accept=".json"></label>');break
  case 'Settings':
-  s=section('Local storage','<p>'+all.length+' records · Local SQLite · No telemetry</p>Run pair.ps1 with the extension ID, then enable the desktop connection under extension options. Use the private launcher link for this session.')+
+  s=section('Provider keys','Keys are protected for your Windows user. Select the same provider, profile and account as the meter. Antigravity is manual.'+form('Credential',choice('purpose','Key purpose',['count','billing'])+choice('operation','Action',['save','clear'])+field('key','API key','password','',true),'Apply'))+section('Local storage','<p>'+all.length+' records · Local SQLite · No telemetry</p>Run pair.ps1 with the extension ID, then enable the desktop connection under extension options. Use the private launcher link for this session.')+
   section('Encrypted backup','Save the passphrase separately. Restoring merges unique records from all profiles. Credentials are excluded.'+form('Backup',field('password','Passphrase (12+ characters)','password'),'Download backup',false)+form('Restore',field('password','Passphrase','password')+field('file','Encrypted file','file'),'Restore and merge',false))+
   section('Retention','Keep all data until you explicitly apply the saved policy. Only usage and quota snapshots are affected.'+form('Retention',num('days','Days to keep',all.find(x=>x.kind==='Retention')?.days||365),'Save policy',false)+'<button id="prune" class="danger">Apply saved policy</button>');break
  }
@@ -123,6 +124,15 @@ $('view').onsubmit=guard(async e=>{
  }
  const pick=o=>Object.fromEntries(Object.keys(defaults).map(k=>[k,o[k]]))
  const scope=pick(obj)
+ if(kind==='Credential'){
+  if(obj.operation==='clear'&&!confirm('Remove this saved key?'))return
+  await api('credential',{scope,purpose:obj.purpose,operation:obj.operation,key:obj.key});f.reset();return tell('Credential updated.')
+ }
+ if(kind==='Count'){
+  if(!confirm('Send this draft to '+scope.provider+' for token counting?'))return
+  const r=await api('count',{scope,draft:obj.draft,consent:true})
+  return tell('Verified · '+r.provider+' · '+r.count+' input tokens · '+stamp(r.time))
+ }
  if(kind==='Backup'){download(await api('backup',{password:obj.password}),'limitly');f.reset();return}
  if(kind==='Restore'){
   const n=await api('restore',{pack:JSON.parse(await obj.file.text()),password:obj.password})
