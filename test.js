@@ -186,7 +186,7 @@ test('native frames reach authenticated desktop SQLite, block wrong origin, inva
  assert.equal(rows.length,1);assert.equal(rows[0].source,'Observed')
 })
 
-test('pairing installer has valid syntax and extension uses native transport without loopback permissions',()=>{
+test('extension uses native transport without loopback permissions',()=>{
  const m=JSON.parse(readFileSync('extension/manifest.json'))
  assert.ok(m.permissions.includes('nativeMessaging'))
  assert.equal(m.host_permissions,undefined)
@@ -323,4 +323,31 @@ test('organization costs normalize cents, separate account scope and reject part
  await assert.rejects(bill(scope,'2025-01-01','test',mock({data:[]})))
  const open=await bill({...scope,provider:'ChatGPT'},'2025-01-01','test',mock({data:[{results:[{amount:{value:3.5,currency:'usd'}}]}]}))
  assert.equal(open.amount,3.5)
+})
+
+
+import {publish,restore} from './release.js'
+import {registration} from './pair.js'
+import {execFileSync} from 'node:child_process'
+test('per-user registration binds one exact browser origin',()=>{
+ const r=registration('Brave','c'.repeat(32))
+ assert.equal(r.manifest.allowed_origins.length,1)
+ assert.match(r.key,/^HKCU/)
+ assert.throws(()=>registration('Unknown','*'))
+ assert.throws(()=>registration('Chrome','bad'))
+})
+test('portable tagged bundle recovery to a separate tree',()=>{
+ const d=mkdtempSync(join(tmpdir(),'limitly-git-'))
+ try{
+  const repo=join(d,'repo'),target=join(d,'remote')
+  const git=(...args)=>execFileSync('git',args,{stdio:'pipe'})
+  git('init','-b','main',repo)
+  const at=(...args)=>git('-C',repo,'-c','user.email=test@localhost','-c','user.name=Test',...args)
+  at('commit','--allow-empty','-m','test');at('tag','-a','v1.0.0','-m','first')
+  at('commit','--allow-empty','-m','next')
+  at('bundle','create',target+'.bundle','--all')
+  git('clone','--bare',target+'.bundle',target)
+  const copy=restore(target,'v1.0.0',d)
+  assert.equal(git('-C',copy,'rev-parse','HEAD').toString(),at('rev-parse','v1.0.0^{}').toString())
+ }finally{rmSync(d,{recursive:true})}
 })

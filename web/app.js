@@ -87,7 +87,7 @@ function render(){
   cards(report.members.map(m=>card(m.profile,'<strong>'+m.quantity+'</strong>'+metric+' logged<p>'+totals(m.totals)+'</p>',m.role)))+
   section('Share records','Exports include account labels and all records for the selected profile, across all providers. Clear the profile filter to include everyone.<p><button id="json">Export JSON</button> <button id="csv">Export CSV</button></p><label>Merge a JSON report as manual data<input id="import" type="file" accept=".json"></label>');break
  case 'Settings':
-  s=section('Provider keys','Keys are protected for your Windows user. Select the same provider, profile and account as the meter. Antigravity is manual.'+form('Credential',choice('purpose','Key purpose',['count','billing'])+choice('operation','Action',['save','clear'])+field('key','API key','password','',true),'Apply'))+section('Local storage','<p>'+all.length+' records · Local SQLite · No telemetry</p>Run pair.ps1 with the extension ID, then enable the desktop connection under extension options. Use the private launcher link for this session.')+
+  s=section('Provider keys','Keys are protected for your Windows user. Select the same provider, profile and account as the meter. Antigravity is manual.'+form('Credential',choice('purpose','Key purpose',['count','billing'])+choice('operation','Action',['save','clear'])+field('key','API key','password','',true),'Apply'))+section('Local storage','<p>'+all.length+' records · Local SQLite · No telemetry</p>Run Pair-Browser.cmd with the extension ID, then enable the desktop connection under extension options. Use the private launcher link for this session.')+
   section('Encrypted backup','Save the passphrase separately. Restoring merges unique records from all profiles. Credentials are excluded.'+form('Backup',field('password','Passphrase (12+ characters)','password'),'Download backup',false)+form('Restore',field('password','Passphrase','password')+field('file','Encrypted file','file'),'Restore and merge',false))+
   section('Retention','Keep all data until you explicitly apply the saved policy. Only usage and quota snapshots are affected.'+form('Retention',num('days','Days to keep',all.find(x=>x.kind==='Retention')?.days||365),'Save policy',false)+'<button id="prune" class="danger">Apply saved policy</button>');break
  }
@@ -184,3 +184,4 @@ $('view').onchange=guard(async e=>{
 $('refresh').onclick=guard(refresh)
 guard(refresh)()
 setInterval(guard(async()=>{if(page==='Overview'&&!document.hidden)await refresh()}),15000)
+
