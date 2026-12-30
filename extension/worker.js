@@ -30,12 +30,13 @@ function retry(){
    await chrome.alarms.create('retry',{periodInMinutes:1})
   for(const [key,event] of queue){
    try{
-    const r=await fetch('http://127.0.0.1:14767/observe',{method:'POST',
-     headers:{'Content-Type':'application/json'},body:JSON.stringify(event),signal:AbortSignal.timeout(5000)})
-    if(!r.ok||await r.json()!==true)return
-   }catch{return}
+    const r=await chrome.runtime.sendNativeMessage('app.limitly.bridge',event)
+    if(r?.ok!==true)throw Error()
+   }catch{await chrome.action.setBadgeText({text:'!'});continue}
    await storage.remove(key)
   }
+  if(Object.keys(await storage.get(null)).some(k=>k.startsWith('send:')))return
+  await chrome.action.setBadgeText({text:''})
   await chrome.alarms.clear('retry')
  }).catch(()=>chrome.action.setBadgeText({text:'!'}))
  return tail

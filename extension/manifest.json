@@ -1,12 +1,35 @@
 {
- "manifest_version":3,"name":"Limitly - ChatGPT counter","version":"2.0.1",
- "permissions":["storage","alarms"],
- "host_permissions":["http://127.0.0.1/*"],
- "background":{"service_worker":"worker.js"},
- "options_page":"options.html",
- "action":{"default_title":"Open Limitly"},
- "content_scripts":[
-  {"matches":["https://chatgpt.com/*"],"js":["counter.js"]},
-  {"matches":["https://limitly-rho.vercel.app/*"],"js":["dashboard.js"]}
- ]
+  "manifest_version": 3,
+  "name": "Limitly - ChatGPT counter",
+  "version": "3.2.0",
+  "permissions": [
+    "storage",
+    "alarms",
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "options_page": "options.html",
+  "action": {
+    "default_title": "Open Limitly"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*"
+      ],
+      "js": [
+        "counter.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://limitly-rho.vercel.app/*"
+      ],
+      "js": [
+        "dashboard.js"
+      ]
+    }
+  ]
 }

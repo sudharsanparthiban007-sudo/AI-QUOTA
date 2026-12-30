@@ -43,7 +43,7 @@ test('extension retains original time across offline retry and restart',async()=
   storage:{local:{get:()=>({...saved}),set:obj=>Object.assign(saved,obj),remove:key=>delete saved[key]}},
   alarms:{get:()=>alarm,create:()=>alarm=true,clear:()=>alarm=false,onAlarm:on('alarm')},
   action:{onClicked:on('click'),setBadgeText:o=>badge=o.text,setTitle:()=>{}},
-  runtime:{onStartup:on('start'),onInstalled:on('install'),onMessage:on('message')}
+  runtime:{sendNativeMessage:async(_,event)=>{sent.push(JSON.parse(JSON.stringify(event)));if(!online)throw Error();return {ok:true}},onStartup:on('start'),onInstalled:on('install'),onMessage:on('message')}
  }
  const boot=()=>runInNewContext(readFileSync('extension/worker.js','utf8'),{chrome,AbortSignal,fetch:async(_,opts)=>{
   sent.push(JSON.parse(opts.body))
@@ -184,4 +184,11 @@ test('native frames reach authenticated desktop SQLite, block wrong origin, inva
  assert.equal((await state('bad')).status,403)
  const rows=await (await state('session')).json()
  assert.equal(rows.length,1);assert.equal(rows[0].source,'Observed')
+})
+
+test('pairing installer has valid syntax and extension uses native transport without loopback permissions',()=>{
+ const m=JSON.parse(readFileSync('extension/manifest.json'))
+ assert.ok(m.permissions.includes('nativeMessaging'))
+ assert.equal(m.host_permissions,undefined)
+ assert.match(readFileSync('bridge.cmd','utf8'),/native.js/)
 })
