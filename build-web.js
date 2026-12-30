@@ -1,3 +1,4 @@
+import {appIcon} from './app-icon.js'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {crc32} from 'node:zlib'
@@ -46,6 +47,8 @@ export function buildWeb(out){
  if(!files.includes('extension/manifest.json')||new Set(files).size!==files.length)throw Error('Invalid extension distribution')
  const zip=extensionZip(files)
  mkdirSync(out,{recursive:true})
+ for(const n of [192,512])writeFileSync(join(out,'icon-'+n+'.png'),appIcon(n))
+ for(const path of ['sw.js','manifest.webmanifest','mobile.js'])writeFileSync(join(out,path),readFileSync('web/'+path,'utf8').replaceAll('__VERSION__',version))
  writeFileSync(join(out,name),zip)
  writeFileSync(join(out,'index.html'),page)
 }

@@ -598,12 +598,12 @@ test('only an enabled provider can save a credit label in its own slot',async()=
 
 import {buildWeb} from './build-web.js'
 import {readdirSync as listOutput} from 'node:fs'
-test('Vercel publishes just the web page and the matching extension',t=>{
+test('Vercel publishes only the mobile shell and matching extension',t=>{
  const dir=mkdtempSync(join(tmpdir(),'limitly-build-'))
  t.after(()=>rmSync(dir,{recursive:true}))
  buildWeb(dir)
  const name='Limitly-Extension-v'+JSON.parse(readFileSync('package.json')).version+'.zip'
- assert.deepEqual(listOutput(dir).sort(),[name,'index.html'])
+ assert.deepEqual(listOutput(dir).sort(),[name,'icon-192.png','icon-512.png','index.html','manifest.webmanifest','mobile.js','sw.js'])
  assert.deepEqual(readFileSync(join(dir,'index.html')),readFileSync('web/index.html'))
  const zip=readFileSync(join(dir,name))
  let offset=0
@@ -773,4 +773,23 @@ test('Windows runtime handles native ARM, emulation, alternate Edge locations an
  assert.equal(windowsRuntime(env,'arm64',()=>false).edge,undefined)
  assert.throws(()=>windowsRuntime(env,'ia32'))
  assert.match(readFileSync('build-host.cmd','utf8'),/platform:anycpu/i)
+})
+
+test('mobile icons have declared dimensions and offline cache excludes private requests',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'limitly-mobile-'))
+ t.after(()=>rmSync(dir,{recursive:true}));buildWeb(dir)
+ const manifest=JSON.parse(readFileSync(join(dir,'manifest.webmanifest')))
+ assert.equal(manifest.display,'standalone')
+ for(const icon of manifest.icons){
+  const data=readFileSync(join(dir,icon.src))
+  assert.equal(data.readUInt32BE(16)+'x'+data.readUInt32BE(20),icon.sizes)
+ }
+ const events={},origin='https://limitly-rho.vercel.app'
+ runInNewContext(readFileSync(join(dir,'sw.js'),'utf8'),{URL,self:{location:{origin},addEventListener:(k,f)=>events[k]=f},fetch:async()=>{throw Error()},caches:{open:async()=>({match:async()=>42})}})
+ const get=(url,method='GET')=>{let response;events.fetch({request:{url,method},respondWith:p=>response=p});return response}
+ assert.equal(await get(origin+'/'),42)
+ assert.equal(get(origin+'/?private=1'),undefined)
+ assert.equal(get(origin+'/','POST'),undefined)
+ assert.equal(get('https://example.org/'),undefined)
+ assert.equal(get(origin+'/auth'),undefined)
 })

@@ -1,4 +1,4 @@
-# Limitly 4.0.0 for Windows
+# Limitly 4.1.0 for Windows
 
 This local-first build uses Node.js 26, SQLite, a Windows .NET Framework helper, and an Edge app window with a browser fallback. It keeps the hosted counter independent. There is no mandatory cloud account. No AI models run locally.
 
@@ -27,6 +27,10 @@ In the Windows app, open Team. Each participant selects a profile, a unique alia
 ## Windows 11 ARM64 and background mode
 
 Use Node.js 26 ARM64 on Snapdragon, or x64 on Intel and AMD. The launcher reports the runtime architecture. The native bridge compiles as AnyCPU and requires .NET Framework 4.8.1 on ARM. Run Start-Background.cmd instead of Start-Limitly.cmd to keep the paired desktop receiver running minimized without opening the dashboard. Restore the console for the private dashboard link or press Ctrl+C there to stop. Nothing starts automatically at sign-in. ARM hardware testing is pending.
+
+## Android home screen app
+
+Open https://limitly-rho.vercel.app/ in Chrome on Android. Use Install app or the browser menu to add to the home screen. After Offline access ready appears the dashboard and prompt meter can open offline. Browser storage is local to each device. No Android-wide message capture is included.
 
 ## Start
 
