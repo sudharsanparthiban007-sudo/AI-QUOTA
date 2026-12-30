@@ -1,8 +1,12 @@
-# Limitly 3.17.2 for Windows
+# Limitly 3.18.0 for Windows
 
 This local-first build uses Node.js 26, SQLite, a Windows .NET Framework helper, and an Edge app window with a browser fallback. It keeps the hosted counter independent. There is no mandatory cloud account. No AI models run locally.
 
 Run package-v2.ps1 to build the versioned Vercel ZIP with the matching extension. Deploy only that ZIP to the web host. Keep desktop files local.
+
+## Local Codex credits
+
+The Windows overview checks the last 1 MiB of each of the six most recently modified Codex session logs while visible. Only Codex rate-limit fields are returned. No conversation is stored or sent. Extra credits and plan percentages are separate. The latest local account can differ from the browser account. Readings older than 15 minutes are marked stale. The paired extension checks every two minutes while desktop pairing and plan tracking are enabled. No provider page opens.
 
 ## Start
 

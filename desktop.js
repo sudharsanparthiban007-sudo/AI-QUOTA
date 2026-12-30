@@ -1,3 +1,4 @@
+import {localQuota} from './local-quota.js'
 import {polling,syncBill} from './billing.js'
 import {vault,countInput} from './provider.js'
 import {seal,unseal,csv} from './backup.js'
@@ -62,6 +63,7 @@ export function desktop(file,port,secret,session){
     const rows=store.all().filter(r=>['profile','account','provider','model'].every(k=>!body[k]||body[k]===r[k]))
     return json(report(rows,body))
    }
+   if(req.url==='/local-quota')return json(await localQuota())
    if(req.url==='/state')return json(store.all())
    if(req.url==='/bill')return json(await syncBill(store,body.scope,body.period))
    if(req.url==='/poll'){if(body.scope)polls.change(body.scope,body.on===true);return json(polls.list())}

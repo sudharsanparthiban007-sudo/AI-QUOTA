@@ -54,7 +54,7 @@ function render(){
  let s=''
  switch(page){
  case 'Overview':
-  s=providerCards()+'<p>Codex shares plan limits with ChatGPT. Open <a target="_blank" rel="noreferrer" href="https://chatgpt.com/settings/usage?tab=overview">Usage settings</a> in the paired browser to refresh.</p>'+section('Quota snapshots',report.quotas.length?quotas():'Use Providers to enter a limit or pair the extension. Unknown limits stay blank until reported.')+section('Spending by category',totals(report.totals))+section('Warnings',warnings())+section('Latest activity',timeline(rows.slice(0,6)));break
+  s=codexStatus()+providerCards()+section('Quota snapshots',report.quotas.length?quotas():'Use Providers to enter a limit or pair the extension. Unknown limits stay blank until reported.')+section('Spending by category',totals(report.totals))+section('Warnings',warnings())+section('Latest activity',timeline(rows.slice(0,6)));break
  case 'Providers':
   s=section('Choose the active account','The latest setting per provider routes incoming observations. Pause delivery before switching accounts.'+form('Account',field('plan','Plan')+enabled(),'Set account'))+providerCards()+section('Record a quota',quota([...metrics,'Percent'])+'<small>For percentages, enter a limit of 100. Antigravity desktop usage requires manual entry.</small>')+section('Connection history',historyOf('Account','Quota'));break
  case 'Usage':
@@ -93,11 +93,20 @@ function render(){
  }
  $('view').innerHTML=s
 }
+let localSample=null
+function codexStatus(){
+ const q=localSample
+ if(Object.values(filter).some(Boolean))return ''
+ if(!q)return section('Codex on this PC','No local credit record found. Extra credits are unknown.')
+ const items=[card('Extra credits','<strong>'+esc(q.balance??'Unknown')+'</strong>','Separate from plan usage')]
+ for(const r of q.rows)items.push(card(r.metric+' plan','<strong>'+(r.reset<=Date.now()?'Expired':fmt(100-r.used)+'%')+'</strong>',r.reset<=Date.now()?'Waiting for new data':'Remaining until '+stamp(r.reset)))
+ return section('Codex on this PC',cards(items)+'<p>'+(Date.now()-q.time>900000?'Stale | ':'')+'Recorded '+stamp(q.time)+' | Latest local session, possibly a different account.</p>')
+}
 async function refresh(){
  const n=++serial
- const [data,summary]=await Promise.all([api('state'),api('report',{...filter,metric,period})])
+ const [data,summary,local]=await Promise.all([api("state"),api("report",{...filter,metric,period}),page==="Overview"?api("local-quota"):null])
  if(n!==serial)return
- all=data;rows=data.filter(x=>Object.entries(filter).every(([k,v])=>!v||x[k]===v));report=summary
+ localSample=local;all=data;rows=data.filter(x=>Object.entries(filter).every(([k,v])=>!v||x[k]===v));report=summary
  render()
 }
 function download(data,ext){

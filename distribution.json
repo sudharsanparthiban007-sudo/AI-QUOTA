@@ -13,6 +13,8 @@
   "meter.js",
   "native.js",
   "desktop.js",
+  "local-quota.js",
+  "extension/local-panel.js",
   "launch.js",
   "pair.js",
   "report.js",

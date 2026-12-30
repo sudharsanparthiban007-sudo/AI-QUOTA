@@ -72,3 +72,29 @@ chrome.runtime.onInstalled.addListener(async details=>{
  }
  await retry()
 })
+
+// The native host reads local metadata. No provider request or browser tab.
+async function syncLocalCodex(){
+ const enabled=async()=>{
+  const {desktop,planEnabled}=await storage.get(['desktop','planEnabled'])
+  return desktop&&planEnabled!==false
+ }
+ if(!await enabled()){
+  await chrome.alarms.clear('local-codex')
+  await storage.remove('localCodex')
+  return
+ }
+ if(!await chrome.alarms.get('local-codex'))await chrome.alarms.create('local-codex',{periodInMinutes:2})
+ try{
+  const reply=await chrome.runtime.sendNativeMessage('app.limitly.bridge',{type:'local-quota'})
+  if(await enabled())await storage.set({localCodex:reply?.localCodex??null})
+ }catch{await storage.remove('localCodex')}
+}
+if(typeof importScripts==='function'){
+ chrome.runtime.onStartup.addListener(syncLocalCodex)
+ chrome.runtime.onInstalled.addListener(syncLocalCodex)
+ chrome.alarms.onAlarm.addListener(a=>{if(a.name==='local-codex')syncLocalCodex()})
+ chrome.storage.onChanged.addListener((changes,area)=>{
+  if(area==='local'&&(changes.desktop||changes.planEnabled))syncLocalCodex()
+ })
+}

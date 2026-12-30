@@ -1,3 +1,4 @@
+import {localQuota} from './local-quota.js'
 import {readFileSync} from 'node:fs'
 import {validId,record,validate} from './ledger.js'
 export function observation(body){
@@ -24,6 +25,7 @@ export async function relay(input,origin,config){
   if(size>2048||buf.length>size+4)throw Error()
   if(buf.length===size+4){
    const event=JSON.parse(buf.subarray(4).toString())
+   if(event?.type==='local-quota'&&Object.keys(event).length===1)return {localCodex:await localQuota()}
    observation(event)
    const r=await fetch('http://127.0.0.1:'+config.port+'/native',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+config.secret},body:JSON.stringify(event),redirect:'error',signal:AbortSignal.timeout(3500)})
    return r.ok&&await r.json()===true
@@ -34,5 +36,5 @@ export async function relay(input,origin,config){
 if(import.meta.main){
  let ok=false
  try{ok=await relay(process.stdin,process.argv[2],JSON.parse(readFileSync(process.argv[3],'utf8')))}catch{}
- process.stdout.write(frame({ok}),()=>process.exit(0))
+ process.stdout.write(frame(typeof ok==='object'?ok:{ok}),()=>process.exit(0))
 }

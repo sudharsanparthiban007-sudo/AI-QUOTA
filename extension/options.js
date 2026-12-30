@@ -38,7 +38,7 @@ chrome.storage.local.get('planEnabled').then(data=>plan.checked=data.planEnabled
 plan.onchange=()=>chrome.storage.local.set({planEnabled:plan.checked})
 document.getElementById('forget').onclick=async()=>{
  if(confirm('Clear browser quota history? Desktop records and pending deliveries are separate.')){
-  await chrome.storage.local.remove(['planHistory','quotaGemini','quotaClaude','quotaAntigravity'])
+  await chrome.storage.local.remove(['planHistory','localCodex','quotaGemini','quotaClaude','quotaAntigravity'])
   document.getElementById('state').textContent='Cleared. Pause tracking to stop new readings.'
  }
 }

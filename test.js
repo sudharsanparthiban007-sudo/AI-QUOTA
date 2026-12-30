@@ -543,3 +543,32 @@ test('release versions and packaged browser files agree',()=>{
  const scripts=JSON.parse(readFileSync('extension/manifest.json')).content_scripts.flatMap(entry=>entry.js)
  for(const file of [...scripts,'provider-worker.js','provider-read.js','provider-watch.js'])assert.ok(files.includes('extension/'+file))
 })
+
+import {quotaEvent,localQuota} from './local-quota.js'
+import {writeFileSync as writeQuotaFixture} from 'node:fs'
+test('local Codex reads only explicit usage fields and keeps zero separate from missing credits',async t=>{
+ const root=mkdtempSync(join(tmpdir(),'limitly-quota-'))
+ t.after(()=>rmSync(root,{recursive:true}))
+ const time=Date.now()-40000,reset=Math.floor(time/1000)+300
+ const event={type:'event_msg',timestamp:new Date(time).toISOString(),payload:{type:'token_count',private:'secret',rate_limits:{limit_id:'codex',credits:{balance:'0'},primary:{used_percent:44,window_minutes:300,resets_at:reset}}}}
+ const line=JSON.stringify(event)
+ writeQuotaFixture(join(root,'rollout-test.jsonl'),line+'\n{partial')
+ assert.deepEqual(await localQuota(root),{time,balance:0,rows:[{metric:'5-hour',used:44,reset:reset*1000}]})
+ assert.equal(quotaEvent(line.replace('"0"','null')).balance,null)
+ assert.equal(quotaEvent(line.replace('"codex"','"other"')),null)
+ assert.equal(quotaEvent(line.replace('"event_msg"','"message"')),null)
+ assert.equal(quotaEvent(line.replace('"0"','"12.25"')).balance,12.25)
+})
+test('paired quota sync uses native messaging without opening tabs and respects pause',async()=>{
+ let calls=0
+ const saved={desktop:true},on={addListener(){}}
+ const chrome={storage:{local:{get:async()=>saved,set:async o=>Object.assign(saved,o),remove:async k=>delete saved[k]}},alarms:{onAlarm:on,clear:async()=>{},get:async()=>true},runtime:{onInstalled:on,onStartup:on,onMessage:on,sendNativeMessage:async(_,req)=>{calls++;assert.equal(req.type,'local-quota');return {localCodex:{balance:0}}}}}
+ const context={chrome}
+ runInNewContext(readFileSync('extension/worker.js','utf8'),context)
+ await context.syncLocalCodex()
+ assert.equal(saved.localCodex.balance,0)
+ saved.planEnabled=false
+ await context.syncLocalCodex()
+ assert.equal(calls,1)
+ assert.equal(saved.localCodex,undefined)
+})
