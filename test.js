@@ -366,3 +366,28 @@ test('automatic quota capture is opt-in, rejects mismatched providers and queues
  assert.equal(Object.keys(saved).filter(k=>k.startsWith('send:')).length,1)
  saved.watchClaude=false;assert.equal(await send(),false)
 })
+
+import {install,uninstall} from './install.js'
+import {writeFileSync,existsSync} from 'node:fs'
+import {DatabaseSync} from 'node:sqlite'
+test('clean versioned installation, duplicate protection, launcher and non-destructive uninstall',{skip:process.platform!=='win32'},()=>{
+ const d=mkdtempSync(join(tmpdir(),'Limitly install '))
+ try{
+  const dir=install(d)
+  assert.throws(()=>install(d))
+  writeFileSync(join(dir,'personal.txt'),'keep')
+  uninstall(dir)
+  assert.ok(existsSync(join(dir,'personal.txt')))
+  assert.ok(!existsSync(join(dir,'launch.js')))
+ }finally{rmSync(d,{recursive:true})}
+})
+test('legacy V2 data migrates exactly once across restart',()=>{
+ const d=mkdtempSync(join(tmpdir(),'Limitly-migrate-')),file=join(d,'old.db')
+ try{
+  const db=new DatabaseSync(file)
+  db.exec('CREATE TABLE events(id TEXT PRIMARY KEY,time INTEGER,source TEXT)')
+  db.prepare('INSERT INTO events VALUES(?,?,?)').run(crypto.randomUUID(),Date.now(),'Observed')
+  db.close()
+  for(let i=0;i<2;i++){const l=ledger(file);assert.equal(l.all().length,1);l.close()}
+ }finally{rmSync(d,{recursive:true})}
+})

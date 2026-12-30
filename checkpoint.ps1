@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 if($Version -notmatch '^v\d+\.\d+\.\d+$'){throw 'Expected a version tag'}
 function Invoke-ProjectGit {
- git --git-dir=.history --work-tree=. @args
+ if(Test-Path .history){git --git-dir=.history --work-tree=. @args}else{git @args}
  if($LASTEXITCODE){throw "Git failed: $args"}
 }
 if(Invoke-ProjectGit tag --list $Version){throw 'Version already exists'}
@@ -14,12 +14,13 @@ if($LASTEXITCODE){throw "Launcher failed"}
 node --test test.js
 if($LASTEXITCODE){throw 'Tests failed'}
 Invoke-ProjectGit add -u
-Invoke-ProjectGit add -- .gitignore *.ps1 *.cs *.js *.md *.cmd package.json extension web
+Invoke-ProjectGit add -- .gitignore *.ps1 *.cs *.js *.md *.cmd package.json distribution.json extension web
 Invoke-ProjectGit commit -m "$Version $Feature"
 Invoke-ProjectGit tag -a $Version -m $Feature
 Invoke-ProjectGit bundle create "Limitly-$Version.bundle" --all
 if((Invoke-ProjectGit remote) -contains 'origin'){
- git --git-dir=.history push --atomic origin main --follow-tags
+ node release.js publish
  if($LASTEXITCODE){Write-Warning 'Local checkpoint saved. Remote push pending.'}
 }
+
 

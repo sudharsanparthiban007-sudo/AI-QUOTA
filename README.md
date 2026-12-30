@@ -1,15 +1,35 @@
-# Limitly 2.0 | ChatGPT message tracker
+# Limitly 3.13 for Windows
 
-Open https://limitly-rho.vercel.app/ and download the extension. Extract the ZIP into a permanent folder. Enable Developer mode in Chrome, Brave or Edge under Extensions and select Load unpacked. Choose the folder containing manifest.json. Refresh both the dashboard and ChatGPT in the same profile. Look for Extension connected, send a message and check for one Observed row. The toolbar button opens the dashboard.
+This local-first build uses Node.js 26, SQLite, a Windows .NET Framework helper, and an Edge app window with a browser fallback. It keeps the hosted V2 counter independent. There is no mandatory cloud account. No AI models run locally.
 
-## Upgrading
-To keep V1 queues, replace the files inside the original unpacked extension directory and reload the extension. Accept access to the dashboard if prompted. Alternatively, let V1 finish syncing and disable it before loading the V2 folder. Never run both versions together. Use Export JSON on the Windows dashboard and Merge JSON on the web page for older SQLite history. This adds missing IDs and keeps the current target. Deletions are not propagated.
+## Start
 
-## Storage
-The extension observes new user turns after a send gesture on chatgpt.com. It stores IDs and timestamps until the dashboard imports them locally. No message content is read. Browser profiles are independent. Clearing site data removes imported history. Removing the extension discards pending sends. Keep JSON exports private. Counts may be missed or duplicated if page markup changes. Personal targets do not represent official limits or billing.
+1. Install Node 26 on Windows x64. Git for Windows is needed only for version management and Git tests. Extract the complete release before running it.
+2. Run Start-Limitly.cmd from the project to keep the current extension path. Alternatively, Install-Limitly.cmd creates a versioned copy under %LOCALAPPDATA%\Limitly\releases. Start that copy from its own directory. The Windows .NET Framework compiler builds the helper from source.
+3. Keep the console open. The private session link opens the same dashboard in a regular browser. Do not share the link. Ctrl+C stops the app. Only one version can use port 14767 at once.
+4. Use Providers to set the latest active account per service. Select the correct profile, account and model before enabling the extension. Pending observations are assigned when delivered. Drain the queue before changing accounts. An account pause holds future deliveries.
+5. Load the extension directory as an unpacked extension in Brave, Edge or Chrome. Reload an existing installation in place, approve the new permissions if appropriate and refresh provider tabs. Do not enable two copies. Copy its ID, run Pair-Browser.cmd, enter the browser name and ID, then enable the Windows connection in extension options. Pair one profile at a time. Unpair-Browser.cmd removes the per-user host registration. Disable the desktop connection before unpairing.
+6. To uninstall, unpair first and remove the extension through the browser. Run Uninstall-Limitly.cmd from the installed folder. App data and modified files stay on disk. Clear saved keys in Settings before uninstalling if desired.
 
-## Optional Windows mirror
-Enable the Windows connection under extension options to also queue new counts for SQLite. Upgrades from V1 keep this enabled. Run Start-Limitly.cmd with Node 26 and visit http://127.0.0.1:14767. Keep the terminal open for desktop delivery. Previously queued desktop sends retry about once per minute even if mirroring is later disabled. Other processes on the computer can access the loopback service.
+## What to expect
 
-## Verification and release
-Run node --test test.js for server and simulated browser tests. Run powershell -File package-v2.ps1 to build the public ZIP for the existing Vercel project. Only index.html and the extension download belong in the deployment. Changing the production domain requires updating the dashboard origin and extension allowlist.
+- ChatGPT messages are inferred from trusted composer actions and page state. Counts can miss or duplicate sends. Test one ordinary message and check for one Observed row. The extension popup displays pending desktop deliveries. An exclamation mark means delivery or storage trouble.
+- ChatGPT, Claude and Gemini support an explicit visible percentage check or optional watching in extension settings. The experimental adapters require one visible labeled percentage with a maximum of 100. Claude only scans its settings/usage page. Layouts without those signals require manual snapshots. Antigravity is manual. No official subscription entitlement is inferred.
+- The Vercel V2 dashboard remains a separate browser counter. The Windows app uses the SQLite ledger in %LOCALAPPDATA%\Limitly. The original project's V2 database is copied on first direct startup if present. A separate install cannot discover an unrelated project's old database.
+- Usage and Images record manual counts. Analytics counts logged activity only. Missing quota is unknown. Forecasting uses two growing observations with the same reset time. Alerts are on-screen and the overview refreshes every 15 seconds.
+- Prompt Meter saves predicted numeric ranges, never the draft. Five comparable outcomes are needed for historical bands. The separate official count form sends your text only after confirmation. The selected model must be valid for the configured API. No attachments are read.
+- Costs use supplied dated rates and currency. Bills, estimates and subscriptions stay separate. Remove an obsolete recurring fee when replacing it. Set model to Organization for organization-level budgets. Do not duplicate imported bills with manual entries. Billing supports complete UTC days and optional hourly refresh of yesterday during the session.
+- Team profiles are local report groupings. Export JSON/CSV contains private labels and history. JSON imports are marked Manual. Settings exports encrypted records up to 5.5 MB before encryption. This excludes extension queues, API keys and pairing. Restore merges missing IDs. Save a backup before applying retention or changing versions.
+- No background telemetry. Provider credentials use Windows DPAPI for the current user. Other processes running as the same user may access local data. Explicit count and billing requests use fixed provider hosts. API access and billing permissions depend on the account.
+
+## Releases and recovery
+
+The original workspace uses .history as its Git directory. Run git --git-dir=.history --work-tree=. status there. A conventional clone uses ordinary Git commands. For local releases run checkpoint.ps1 with a new vX.Y.Z and description from PowerShell 7. It checks compilation, the launcher and tests, then creates a commit, annotated tag and bundle. A failed network push leaves local recovery intact.
+
+Publish-GitHub.cmd publishes main and all reachable annotated tags to https://github.com/sudharsanparthiban007-sudo/AI-QUOTA.git without force and verifies remote hashes. Review public contents before sharing. It needs network access and an authorized GitHub login. Restore-Version.cmd lists versions and creates a new sibling folder at the chosen tag without overwriting this folder. The release ZIP contains a Git bundle, so restore also works offline after extraction. Git restores source only. Back up usage separately.
+
+## Verification boundaries
+
+Run build-host.cmd, node launch.js --check, then node --test test.js. Tests include a temporary SQLite ledger, authenticated HTTP, simulated browser and API inputs, Windows credential operations, installation and offline Git recovery. The browser-to-host registration, live provider layouts, actual billing permissions, full visual browser test and clean machine behavior need separate validation. This is a candidate build. Store review, a signed installer, native Tauri/Rust and React migration, and optional LAN synchronization are not included.
+
+Reference endpoints are documented at https://developers.openai.com/api/reference/resources/responses/subresources/input_tokens/methods/count , https://platform.claude.com/docs/en/build-with-claude/token-counting , https://ai.google.dev/api/tokens , https://platform.claude.com/docs/en/manage-claude/usage-cost-api and https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging .
