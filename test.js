@@ -261,3 +261,28 @@ test('encrypted export restores to a clean ledger, rejects tampering and wrong p
  assert.ok(csv([{profile:'=123'}]).includes("'=123"))
  l.close()
 })
+
+test('desktop HTTP integration renders all ten screens, records a quota, calculates a preview and exports',async t=>{
+ const url='http://127.0.0.1:14760',session='test-only'
+ const s=desktop(':memory:',14760,'test-secret',session).listen(14760,'127.0.0.1')
+ await once(s,'listening');t.after(()=>s.close())
+ const elements={},document={getElementById:id=>elements[id]??={}}
+ const ctx={document,sessionStorage:{key:session},location:{hash:''},TextEncoder,setInterval(){},
+  history:{},fetch:(p,opts)=>fetch(url+p,{...opts,headers:{...opts.headers,origin:url}})}
+ const script=await (await fetch(url+'/app.js')).text()
+ assert.ok((await (await fetch(url+'/')).text()).includes('id="view"'))
+ runInNewContext(script,ctx)
+ await ctx.api('add',{kind:'Quota',used:5,limit:30,metric:'Messages',reset:null})
+ await ctx.api('add',{kind:'Usage',metric:'Upload',quantity:2})
+ const prediction=await ctx.api('meter',{scope:{profile:'Personal',account:'Default',provider:'ChatGPT',model:'Default'},task:'Writing',bytes:60,budget:100,save:true})
+ assert.equal(prediction.input[0],12)
+ for(const title of runInNewContext('pages',ctx)){
+  await elements.nav.onclick({target:{tagName:'BUTTON',textContent:title}})
+  assert.equal(elements.title.textContent,title,elements.message.textContent)
+  assert.ok(elements.view.innerHTML.length>80)
+  if(title==='Overview')assert.match(elements.view.innerHTML,/25<\/strong>Messages remaining/)
+  if(title==='Images')assert.match(elements.view.innerHTML,/<strong>2<\/strong>/)
+ }
+ assert.equal((await ctx.api('export')).rows.length,3)
+ await assert.rejects(ctx.api('add',{kind:'Usage',quantity:0,metric:'Tokens'}))
+})

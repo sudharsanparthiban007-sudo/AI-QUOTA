@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node server.js",
+    "start": "node launch.js",
     "test": "node --test test.js"
   },
-  "version": "2.0.1"
+  "version": "3.8.0"
 }

@@ -7,6 +7,8 @@ function Invoke-ProjectGit {
  if($LASTEXITCODE){throw "Git failed: $args"}
 }
 if(Invoke-ProjectGit tag --list $Version){throw 'Version already exists'}
+node launch.js --check
+if($LASTEXITCODE){throw "Launcher failed"}
 node --test test.js
 if($LASTEXITCODE){throw 'Tests failed'}
 Invoke-ProjectGit add -u
