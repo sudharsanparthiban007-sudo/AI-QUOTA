@@ -135,3 +135,20 @@ if(import.meta.main&&process.argv[2]==='--claude'){
  await writeFile(join(cache,'claude.json'),JSON.stringify({time,limits}),{mode:0o600})
  console.log(rows.map(r=>r.metric+' '+Number((100-r.used).toFixed(2))+'% left').join(' | ')||'Claude limits unavailable')
 }
+
+// Discovery never launches PATH entries or returns local paths.
+export async function appHealth(env=process.env,exists=async file=>{
+ try{return (await stat(file)).isFile()}catch{return false}
+}){
+ const dirs=(env.PATH||'').split(';').filter(d=>isAbsolute(d)).slice(0,100)
+ const found=async names=>{
+  for(const dir of dirs)for(const name of names)if(await exists(join(dir,name)))return true
+  return false
+ }
+ const configured=!!(env.LIMITLY_CODEX_EXE&&isAbsolute(env.LIMITLY_CODEX_EXE)&&
+  /[\\/]codex\.exe$/i.test(env.LIMITLY_CODEX_EXE)&&await exists(env.LIMITLY_CODEX_EXE))
+ const [codex,claude,antigravity]=await Promise.all([
+  found(['codex.exe','codex.cmd']),found(['claude.exe','claude.cmd']),found(['agy.exe','agy.cmd','antigravity.exe','antigravity.cmd'])
+ ])
+ return {configured,codex:configured||codex,claude,antigravity}
+}

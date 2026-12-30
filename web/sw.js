@@ -1,5 +1,5 @@
 const cacheName='limitly-shell-__VERSION__'
-const assets=['/','/manifest.webmanifest','/icon-192.png','/icon-512.png','/mobile.js','/transfer.js','/drive.js']
+const assets=['/','/manifest.webmanifest','/icon-192.png','/icon-512.png','/connections.js','/mobile.js','/transfer.js','/drive.js']
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(cacheName)
  await cache.addAll(assets.map(path=>new Request(path,{cache:'reload'})))

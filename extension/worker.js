@@ -14,6 +14,12 @@ async function record(id,activity={}){
  else await chrome.action.setBadgeText({text:''})
 }
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
+ if(['limitly-check','limitly-options'].includes(message?.type)){
+  if(sender.id!==chrome.runtime.id||sender.frameId!==0||sender.origin!==new URL(site).origin)return
+  const action=message.type==='limitly-check'?connectionCheck():chrome.runtime.openOptionsPage()
+  action.then(result=>reply(result??true),()=>reply(false))
+  return true
+ }
  if(message?.type==='provider-snapshot'||message?.type==='credit-label')return
  const {id,provider,metric,used}=message
  const popup=sender.url&&sender.url===chrome.runtime.getURL('popup.html')&&sender.id===chrome.runtime.id
@@ -113,4 +119,28 @@ if(typeof importScripts==='function'){
  chrome.storage.onChanged.addListener((changes,area)=>{
   if(area==='local'&&(changes.desktop||changes.planEnabled||changes.directLimits))syncLocalCodex()
  })
+}
+
+// The dashboard can request diagnostics only through user clicks in the content script.
+async function connectionCheck(){
+ const sites={ChatGPT:'chatgpt.com',Gemini:'gemini.google.com',Claude:'claude.ai',Antigravity:'antigravity.google.com'}
+ const flags=await storage.get(['desktop','directLimits','planEnabled','localCodex','localClaude',...Object.keys(sites).map(n=>'inline'+n)])
+ const scripts=await chrome.scripting.getRegisteredContentScripts()
+ const result={version:chrome.runtime.getManifest().version,desktop:!!flags.desktop,plan:flags.planEnabled!==false,
+  direct:!!flags.directLimits,live:!!flags.localCodex?.direct,claudeCache:!!flags.localClaude?.length,sites:{},bridge:'off'}
+ for(const [name,host] of Object.entries(sites)){
+  const permission=name==='ChatGPT'||await chrome.permissions.contains({origins:['https://'+host+'/*']})
+  result.sites[name]=!flags['inline'+name]?'off':permission&&scripts.some(s=>s.id==='inline'+name.toLowerCase())?'ready':'repair'
+ }
+ if(flags.desktop){
+  try{
+   const info=await chrome.runtime.sendNativeMessage('app.limitly.bridge',{type:'app-health'})
+   result.bridge=typeof info?.apps?.configured==='boolean'?'ready':'update'
+   if(result.bridge==='ready'){
+    result.apps={}
+    for(const name of ['configured','codex','claude','antigravity'])result.apps[name]=info.apps[name]===true
+   }
+  }catch{result.bridge='offline'}
+ }
+ return result
 }

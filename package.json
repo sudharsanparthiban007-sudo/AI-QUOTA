@@ -6,5 +6,5 @@
     "start": "node launch.js",
     "test": "node --test test.js"
   },
-  "version": "4.8.0"
+  "version": "5.0.0"
 }

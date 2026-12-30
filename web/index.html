@@ -23,6 +23,18 @@ header,.row{display:flex;align-items:center;justify-content:space-between;gap:10
 #appStatus{float:right;margin-top:20px;font-size:12px}
 @media(max-width:530px){#appStatus{float:none;display:block;margin-top:8px}#pages{margin-top:0}}
 #connections select{max-width:100%}
+
+#accountWizard{margin-bottom:16px}
+#accountWizard a{color:inherit;font-weight:600}
+#accountWizard p{line-height:1.55;margin:6px 0 14px}
+#accountWizard button:disabled{opacity:.55;cursor:default}
+#accountWizard h2{margin:0}
+.setupStep{border-top:1px solid var(--line);padding-top:17px;margin-top:18px}
+#healthList details{background:var(--bg);border-radius:12px;margin:6px 0;padding:0 14px;display:flow-root}
+#healthList summary{cursor:pointer;padding:13px 0;font-weight:650}
+#healthList summary span:last-child{float:right;color:var(--muted);font-size:13px}
+#healthList summary span.fresh{color:#188261}
+.dark #healthList summary span.fresh{color:#70deb3}
 </style>
 <header><span style="display:flex;align-items:center;gap:10px"><img src="/icon-192.png" width=34 height=34 style="border-radius:10px" alt="">Limitly</span><div class=row><button id=installApp class=primary hidden>Install app</button><button id=theme>Switch theme</button></div></header><small id=appStatus role=status></small>
 <nav id=pages aria-label="Limitly"><a id=homeLink href="#overview" aria-current=page>Overview</a><a id=connectLink href="#connections">Connections</a></nav>
@@ -62,9 +74,18 @@ header,.row{display:flex;align-items:center;justify-content:space-between;gap:10
 <small id=help>Load the extension folder in your browser to record ChatGPT sends automatically. Export to transfer a snapshot to the web dashboard.</small>
 <p role=status id=feedback></p></section>
 </div>
-<div id=connections hidden><h2 style="font-size:26px">Connections</h2><p id=phoneHelp hidden>On Android, use the browser menu to add Limitly to your home screen. Activity stays on this device unless you import or sync it.</p><section id=setup hidden>
-<div class=row><strong style="font-size:18px;letter-spacing:0" id=connection>Connect Limitly v4.8.0</strong>
-<a href="/Limitly-Extension-v4.8.0.zip" download style="color:inherit;font-weight:600">Download extension v4.8.0 (.zip)</a></div>
+<div id=connections hidden><section id=accountWizard>
+<div class=row><h1 style="margin:0">Connect accounts</h1><a href="#overview">View balances</a></div>
+<p>Keep using your existing sign-ins. Limitly never asks for provider passwords here.</p>
+<div class=setupStep><h2>1. <span id=extensionCheck>Check your browser</span></h2>
+<p id=setupHint></p><button id=openOptions disabled>Open extension options</button></div>
+<div class=setupStep><h2>2. Check sources</h2><p id=bridgeCheck></p>
+<div class=row><button id=checkApps class=primary disabled>Check connections</button><small id=wizardState role=status></small></div></div>
+<div class=setupStep><h2>3. Review providers</h2><p>Expand a provider for setup help. Current means at least one unexpired reading from the last 15 minutes, including unlocked snapshots.</p>
+<div id=healthList></div></div>
+</section><p id=phoneHelp hidden>On Android, use the browser menu to add Limitly to your home screen. Activity stays on this device unless you import or sync it.</p><section id=setup hidden>
+<div class=row><strong style="font-size:18px;letter-spacing:0" id=connection>Connect Limitly v5.0.0</strong>
+<a href="/Limitly-Extension-v5.0.0.zip" download style="color:inherit;font-weight:600">Download extension v5.0.0 (.zip)</a></div>
 <details id=guide><summary style="cursor:pointer;margin-top:12px">Set up automatic tracking</summary>
 <ol><li>Extract the ZIP. In Chrome, Brave or Edge, open Extensions and turn on Developer mode.</li>
 <li>Updating? Replace the files in your existing extension folder and click Reload. For a new installation choose Load unpacked and select the folder containing manifest.json.</li>
@@ -90,7 +111,7 @@ document.body.classList.toggle('dark',localStorage.dark==='true')
 $('theme').onclick=()=>localStorage.dark=document.body.classList.toggle('dark')
 const offline=location.origin!=='http://127.0.0.1:14767'
 if(offline){
- document.querySelector('h1 + p').textContent='Limitly v4.8.0 · This browser only · Manual tracking'
+ document.querySelector('h1 + p').textContent='Limitly v5.0.0 · This browser only · Manual tracking'
  $('help').textContent='Merge a Limitly export from your desktop to add missing messages. Your current target stays unchanged. Export before clearing browser data.'
  $('importData').hidden=false
 }
@@ -203,7 +224,7 @@ if(location.origin==='https://limitly-rho.vercel.app'){
   if(!state)return
   const ready=state==='connected'
   $('connection').textContent=ready?'Extension connected':'Sync paused · Check browser storage and reload'
-  document.querySelector('h1 + p').textContent=ready?'Limitly v4.8.0 · Automatic tracking · This browser only':'Limitly v4.8.0 · Counts pending'
+  document.querySelector('h1 + p').textContent=ready?'Limitly v5.0.0 · Automatic tracking · This browser only':'Limitly v5.0.0 · Counts pending'
   if(ready&&!$('guide').dataset.initialized){
    $('guide').open=false
    $('guide').dataset.initialized='true'
@@ -227,5 +248,5 @@ function showPage(){
 }
 window.addEventListener('hashchange',showPage)
 showPage()
-</script><script src="/mobile.js"></script><script src="/transfer.js"></script><script src="/drive.js"></script></html>
+</script><script src="/mobile.js"></script><script src="/transfer.js"></script><script src="/drive.js"></script><script src="/connections.js"></script></html>
 

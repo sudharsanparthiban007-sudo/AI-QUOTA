@@ -1,4 +1,4 @@
-# Limitly 4.8.0 for Windows
+# Limitly 5.0.0 for Windows
 
 This local-first build uses Node.js 26, SQLite, a Windows .NET Framework helper, and an Edge app window with a browser fallback. It keeps the hosted counter independent. There is no mandatory cloud account. No AI models run locally.
 
@@ -82,6 +82,10 @@ In Brave, Chrome or Edge reload the extension from this release and refresh exis
 
 The English usage page shows a shared allowance. The adapter only matches 5-hour and weekly limit labels with an explicit percentage left, remaining or used. Alerts are displayed at 80, 90 and 95 percent used. The browser keeps up to 500 changes and displays the latest 20. Switch off capture or clear history in extension options. Browser profiles should each use one account. If paired, new readings also go to the Windows app as Codex quota records. The web panel and desktop show last observed data. Reopen or reload Usage to refresh. Countdown timestamps derived from rounded durations are approximate. Expired snapshots need a new reading. No hidden API, cookies or prompt content are used by this adapter.
 
+
+## Connect accounts
+
+Open Connections in the hosted dashboard with the v5 extension. Choose providers in extension options. Check connections verifies enabled sites, registered scripts and permissions. With desktop pairing enabled, it checks the Windows bridge and looks for CLI launchers on PATH without starting them. Recheck after changing settings. Expand each row to see setup details. Current describes a reading, not authentication. Phone users can unlock a snapshot below the wizard.
 
 ## Optional direct desktop limits
 

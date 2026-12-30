@@ -31,7 +31,7 @@ chrome.storage.onChanged.addListener((changes,area)=>{
  if(area==='local'&&Object.keys(changes).some(k=>k.startsWith('web:')&&changes[k].newValue))drain()
 })
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)drain()})
-drain()
+
 
 // Export only numeric readings already displayed on the hosted dashboard.
 async function deviceSnapshot(){
@@ -68,6 +68,31 @@ async function deviceSnapshot(){
 if(document.getElementById?.('deviceData')){
  deviceSnapshot()
  chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&Object.keys(changes).some(k=>/^(normal|quota|plan|inline|balance|localCodex|localClaude|directLimits|desktop)/.test(k)))deviceSnapshot()})
+}
+
+
+
+if(document.getElementById?.('accountWizard')){
+ const state=document.getElementById('wizardState')
+ const scan=document.getElementById('checkApps')
+ const options=document.getElementById('openOptions')
+ const mark=()=>{state.dataset.version=chrome.runtime.getManifest().version;document.dispatchEvent(new Event('limitly-ready'))}
+ mark()
+ options.addEventListener('click',async e=>{
+  if(e.isTrusted)try{await chrome.runtime.sendMessage({type:'limitly-options'})}catch{state.textContent='Reload this page to reconnect the extension.'}
+ })
+ scan.addEventListener('click',async e=>{
+  if(!e.isTrusted||scan.disabled)return
+  scan.disabled=true
+  state.textContent='Checking connections…'
+  try{
+   const result=await chrome.runtime.sendMessage({type:'limitly-check'})
+   if(!result?.sites)throw Error()
+   state.dataset.report=JSON.stringify(result)
+   state.textContent='Checked at '+new Date().toLocaleTimeString()
+  }catch{delete state.dataset.report;state.textContent='Check failed. Reload the extension and this page.'}
+  finally{scan.disabled=false;mark()}
+ })
 }
 
 drain()

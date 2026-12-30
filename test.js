@@ -603,7 +603,7 @@ test('Vercel publishes only the mobile shell and matching extension',t=>{
  t.after(()=>rmSync(dir,{recursive:true}))
  buildWeb(dir)
  const name='Limitly-Extension-v'+JSON.parse(readFileSync('package.json')).version+'.zip'
- assert.deepEqual(listOutput(dir).sort(),[name,'drive.js','google.html','icon-192.png','icon-512.png','index.html','manifest.webmanifest','mobile.js','sw.js','transfer.js'])
+ assert.deepEqual(listOutput(dir).sort(),[name,'connections.js','drive.js','google.html','icon-192.png','icon-512.png','index.html','manifest.webmanifest','mobile.js','sw.js','transfer.js'])
  assert.deepEqual(readFileSync(join(dir,'index.html')),readFileSync('web/index.html'))
  const zip=readFileSync(join(dir,name))
  let offset=0
@@ -909,4 +909,39 @@ test('normal-use quotas validate site, opt-in, direction, conflicts and zero for
  assert.equal(await send('claude.ai',['Gemini Pro 4% left']),false)
  assert.equal(await send('gemini.google.com',['Weekly 5% left','Weekly 9% left']),false)
  assert.equal(await send('chatgpt.com',['Weekly 30%','Weekly 200% left','2% left']),false)
+})
+
+import {appHealth} from './local-quota.js'
+test('account wizard detects CLI files without returning private paths',async()=>{
+ const dir=tmpdir(),exe=join(dir,'codex.exe')
+ const flags=await appHealth({PATH:dir,LIMITLY_CODEX_EXE:exe},async f=>f===exe||f===join(dir,'claude.cmd'))
+ assert.deepEqual(flags,{codex:true,configured:true,claude:true,antigravity:false})
+ assert.equal((await appHealth({PATH:'relative',LIMITLY_CODEX_EXE:'codex.exe'},async()=>true)).configured,false)
+})
+test('wizard distinguishes active, expired, stale and missing sources',()=>{
+ const check=runInNewContext(readFileSync('web/connections.js','utf8')+'\nproviderHealth',{})
+ const now=2000000,row={name:'Local Codex',metric:'5-hour',time:now,reset:now+100,value:0}
+ assert.equal(check('Codex',[row],null,now).state,'Current')
+ assert.equal(check('Codex',[row],null,now+100).state,'Reset passed')
+ assert.equal(check('Codex',[{...row,time:1,reset:null}],null,now).state,'Stale')
+ const report={sites:{Gemini:'repair'},bridge:'ready',apps:{configured:false}}
+ assert.match(check('Gemini',[],report,now).steps[0],/Site access missing/)
+ assert.equal(check('Claude',[],report,now).state,'No reading')
+ assert.match(check('Codex',[],report,now).steps.join(' '),/LIMITLY_CODEX_EXE/)
+})
+test('wizard checks pairing only when enabled and filters native metadata',async()=>{
+ let paired=false,calls=0
+ const chrome={storage:{local:{get:async()=>({desktop:paired,inlineGemini:true,inlineClaude:true})}},runtime:{getManifest:()=>({version:'5'}),sendNativeMessage:async()=>{calls++;return {apps:{configured:true,private:'secret'}}}},scripting:{getRegisteredContentScripts:async()=>[{id:'inlinegemini'}]},permissions:{contains:async()=>true}}
+ const code=readFileSync('extension/worker.js','utf8')
+ const check=runInNewContext('async function connectionCheck'+code.split('async function connectionCheck')[1]+'\nconnectionCheck',{chrome,storage:chrome.storage.local})
+ assert.equal((await check()).bridge,'off')
+ assert.equal(calls,0)
+ paired=true
+ const result=await check()
+ assert.equal(result.bridge,'ready')
+ assert.equal(result.sites.Gemini,'ready')
+ assert.equal(result.sites.Claude,'repair')
+ assert.equal(result.apps.private,undefined)
+ chrome.runtime.sendNativeMessage=async()=>{throw Error()}
+ assert.equal((await check()).bridge,'offline')
 })
