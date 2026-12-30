@@ -1,4 +1,4 @@
-if(typeof importScripts==='function')importScripts('plan-worker.js','provider-worker.js')
+if(typeof importScripts==='function')importScripts('plan-worker.js','provider-worker.js','credit-worker.js')
 const site='https://limitly-rho.vercel.app/'
 const storage=chrome.storage.local
 
@@ -14,7 +14,7 @@ async function record(id){
  else await chrome.action.setBadgeText({text:''})
 }
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
- if(message?.type==='provider-snapshot')return
+ if(message?.type==='provider-snapshot'||message?.type==='credit-label')return
  const {id,provider,metric,used}=message
  const popup=sender.url&&sender.url===chrome.runtime.getURL('popup.html')&&sender.id===chrome.runtime.id
  const allowed=({'https://claude.ai':'Claude','https://chatgpt.com':'ChatGPT','https://gemini.google.com':'Gemini'})[sender.origin]

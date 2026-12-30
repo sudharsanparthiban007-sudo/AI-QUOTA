@@ -26,7 +26,7 @@ for(const [provider,origin] of Object.entries({ChatGPT:'https://chatgpt.com/*',C
    if(toggle.checked&&provider!=='ChatGPT'&&!await chrome.permissions.request({origins:[origin]}))throw Error()
    if((await chrome.scripting.getRegisteredContentScripts({ids:[id]})).length)await chrome.scripting.unregisterContentScripts({ids:[id]})
    if(toggle.checked)await chrome.scripting.registerContentScripts([{id,matches:[origin],js:['Gemini','Claude','Antigravity'].includes(provider)?['provider-read.js','provider-watch.js']:['scan.js','watch.js'],runAt:'document_idle'}])
-   else if(provider!=='ChatGPT')await chrome.permissions.remove({origins:[origin]})
+   else if(provider!=='ChatGPT'&&!(await chrome.storage.local.get('inline'+provider))['inline'+provider])await chrome.permissions.remove({origins:[origin]})
    await chrome.storage.local.set({[key]:toggle.checked})
    document.getElementById('state').textContent='Saved. Reload the provider tab.'
   }catch{toggle.checked=false;await chrome.storage.local.set({[key]:false});document.getElementById('state').textContent='Permission unavailable or registration failed.'}
@@ -38,7 +38,27 @@ chrome.storage.local.get('planEnabled').then(data=>plan.checked=data.planEnabled
 plan.onchange=()=>chrome.storage.local.set({planEnabled:plan.checked})
 document.getElementById('forget').onclick=async()=>{
  if(confirm('Clear browser quota history? Desktop records and pending deliveries are separate.')){
-  await chrome.storage.local.remove(['planHistory','localCodex','quotaGemini','quotaClaude','quotaAntigravity'])
+  await chrome.storage.local.remove(['planHistory','localCodex','balanceChatGPT','balanceClaude','balanceGemini','balanceAntigravity','quotaGemini','quotaClaude','quotaAntigravity'])
   document.getElementById('state').textContent='Cleared. Pause tracking to stop new readings.'
+ }
+}
+
+for(const [name,origin] of Object.entries({ChatGPT:'https://chatgpt.com/*',Claude:'https://claude.ai/*',Gemini:'https://gemini.google.com/*',Antigravity:'https://antigravity.google.com/*'})){
+ const key='inline'+name,id=key.toLowerCase(),box=document.createElement('input')
+ const line=document.createElement('p'),label=document.createElement('label')
+ box.type='checkbox'
+ label.append(box,' '+name);line.append(label);document.getElementById('inline').append(line)
+ chrome.storage.local.get(key).then(data=>box.checked=!!data[key])
+ box.onchange=async()=>{
+  box.disabled=true
+  try{
+   if(box.checked&&name!=='ChatGPT'&&!await chrome.permissions.request({origins:[origin]}))throw Error()
+   if((await chrome.scripting.getRegisteredContentScripts({ids:[id]})).length)await chrome.scripting.unregisterContentScripts({ids:[id]})
+   if(box.checked)await chrome.scripting.registerContentScripts([{id,matches:[origin],js:['credit-label.js'],runAt:'document_idle'}])
+   await chrome.storage.local.set({[key]:box.checked})
+   if(!box.checked&&name!=='ChatGPT'&&!(await chrome.storage.local.get('watch'+name))['watch'+name])await chrome.permissions.remove({origins:[origin]})
+   document.getElementById('state').textContent='Saved. Reload existing tabs.'
+  }catch{box.checked=false;await chrome.storage.local.set({[key]:false});document.getElementById('state').textContent='Site permission unavailable.'}
+  finally{box.disabled=false}
  }
 }

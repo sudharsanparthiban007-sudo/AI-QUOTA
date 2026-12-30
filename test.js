@@ -572,3 +572,26 @@ test('paired quota sync uses native messaging without opening tabs and respects 
  assert.equal(calls,1)
  assert.equal(saved.localCodex,undefined)
 })
+
+test('toolbar credits ignore message text, costs, percentages and ambiguous balances',()=>{
+ const context={}
+ runInNewContext(readFileSync('extension/credit-label.js','utf8'),context)
+ const read=(values,inChat=false)=>context.creditLabel({querySelectorAll:()=>values.map(innerText=>({innerText,closest:()=>inChat,getAttribute:()=>null,getClientRects:()=>[1],checkVisibility:()=>true}))})
+ assert.equal(read(['0 credits remaining']),0)
+ assert.equal(read(['AI credits balance: 18.75']),18.75)
+ assert.equal(read(['5 credits left','6 credits left']),null)
+ assert.equal(read(['5 credits left'],true),null)
+ assert.equal(read(['Buy 200 credits','90% left','3 credits used','1,000 credits left']),null)
+})
+test('only an enabled provider can save a credit label in its own slot',async()=>{
+ const saved={inlineGemini:true}
+ let receive
+ const chrome={runtime:{onMessage:{addListener:fn=>receive=fn}},storage:{local:{get:async()=>saved,set:async data=>Object.assign(saved,data)}}}
+ runInNewContext(readFileSync('extension/credit-worker.js','utf8'),{chrome})
+ const send=(origin,amount)=>new Promise(resolve=>{if(!receive({type:'credit-label',amount},{origin,frameId:0},resolve))resolve(false)})
+ assert.equal(await send('https://example.org',7),false)
+ assert.equal(await send('https://claude.ai',7),false)
+ assert.equal(await send('https://gemini.google.com',-1),false)
+ assert.equal(await send('https://gemini.google.com',0),true)
+ assert.equal(saved.balanceGemini.amount,0)
+})

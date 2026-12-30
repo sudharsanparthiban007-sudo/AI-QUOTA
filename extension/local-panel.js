@@ -5,7 +5,19 @@
  if(web)document.querySelector('main')?.before(panel)
  else document.querySelector('#settings').after(panel)
  const line=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;panel.append(el)}
+ const balances=document.createElement('section')
+ panel.after(balances)
  async function update(){
+  const names=['ChatGPT','Gemini','Claude','Antigravity']
+  const data=await chrome.storage.local.get(names.flatMap(n=>['inline'+n,'balance'+n]))
+  balances.replaceChildren()
+  balances.hidden=!names.some(n=>data['inline'+n])
+  for(const name of names){
+   if(!data['inline'+name])continue
+   const r=data['balance'+name],p=document.createElement('p')
+   p.textContent=name+' credits: '+(r?r.amount+' | '+(Date.now()-r.time>900000?'Stale | ':'')+'Last seen '+new Date(r.time).toLocaleString():'Unknown until the app shows a balance')
+   balances.append(p)
+  }
   const {desktop,planEnabled,localCodex:q}=await chrome.storage.local.get(['desktop','planEnabled','localCodex'])
   panel.hidden=!desktop||planEnabled===false
   panel.replaceChildren()
@@ -16,6 +28,6 @@
   for(const r of q.rows)line('p',r.metric+' plan: '+(r.reset<=Date.now()?'Reset passed':Number((100-r.used).toFixed(2))+'% left'))
   line('small',(Date.now()-q.time>900000?'Stale | ':'')+'Last recorded '+new Date(q.time).toLocaleString()+' | Local session, possibly a different account')
  }
- chrome.storage.onChanged.addListener(c=>{if(c.desktop||c.planEnabled||c.localCodex)update()})
+ chrome.storage.onChanged.addListener(c=>{if(Object.keys(c).some(k=>/^(inline|balance)/.test(k))||c.desktop||c.planEnabled||c.localCodex)update()})
  update();setInterval(update,30000)
 })()
