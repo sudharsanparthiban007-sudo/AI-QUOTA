@@ -42,6 +42,23 @@ function readProvider(){
   }
   if(!/^\/settings\/usage\/?$/.test(path))return null
   labels={'current session':'Session','all models':'Weekly','sonnet only':'Sonnet','opus only':'Opus'}
+
+ }else if(provider==='Antigravity'){
+  const route=new URLSearchParams(location.search).get('path')||location.hash.slice(1)||path
+  if(/^\/onboarding\b/.test(route))return outcome('setup')
+  if(!/^\/?(?:settings\/)?usage\/?(?:[?#]|$)/i.test(route)){
+   scope=[...document.querySelectorAll('dialog,[role="dialog"]')].find(d=>visible(d)&&
+    [...d.querySelectorAll('h1,h2,h3,[role="heading"],[role="tab"][aria-selected="true"]')].some(n=>visible(n)&&/^(models? & )?usage$/i.test(clean(n.innerText))))
+   if(!scope)return null
+  }
+  labels={'gemini pro':'Gemini Pro','gemini flash':'Gemini Flash','claude':'Claude models','claude models':'Claude models','gpt-oss':'GPT-OSS'}
+  for(const node of scope.querySelectorAll('h2,h3,h4,div,p,span,strong')){
+   if(node.childElementCount||!visible(node))continue
+   const k=clean(node.textContent).toLowerCase()
+   const model=/^gemini [0-9.]+ (pro|flash)$/.exec(k)
+   if(model)labels[k]=labels['gemini '+model[1]]
+   if(/^claude (opus|sonnet|haiku)( [0-9.]+)?$/.test(k))labels[k]='Claude models'
+  }
  }else return null
  const found=new Map(),conflicts=new Set()
  const anchors=scope.querySelectorAll('h1,h2,h3,h4,h5,span,p,div,strong,summary,[role="heading"]')
@@ -54,7 +71,7 @@ function readProvider(){
   for(let node=el.parentElement,i=0;node&&node!==scope&&node!==document.body&&i<7;i++,node=node.parentElement){
    const text=clean(node.innerText||'')
    if(text.length>480)break
-   if(Object.keys(labels).some(k=>k!==label&&text.toLowerCase().includes(k)))break
+   if(Object.keys(labels).some(k=>k!==label&&!label.includes(k)&&text.toLowerCase().includes(k)))break
    const values=[...text.matchAll(/(?:^|\s)(\d{1,3}(?:[.,]\d+)?)\s*%\s*(used|left|remaining|consumed|available)\b/gi)]
    if(values.length>1)break
    if(values.length!==1)continue

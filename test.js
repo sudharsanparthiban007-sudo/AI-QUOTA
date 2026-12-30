@@ -471,7 +471,7 @@ test('extension dispatch and hosted panel show remaining, countdown and stale re
 
 function readUsage(url,items,now=Date.now()){
  const anchors=items.map(([label,text])=>({innerText:text,textContent:label,parentElement:{innerText:text},getClientRects:()=>[1],checkVisibility:()=>true}))
- return runInNewContext(readFileSync('extension/provider-read.js','utf8')+'\nreadProvider()',{location:new URL(url),document:{querySelectorAll:()=>anchors},Date:class extends Date{static now(){return now}}})
+ return runInNewContext(readFileSync('extension/provider-read.js','utf8')+'\nreadProvider()',{location:new URL(url),URLSearchParams,document:{querySelectorAll:()=>anchors},Date:class extends Date{static now(){return now}}})
 }
 async function saveUsage(msg){
  const saved={desktop:true},chrome={runtime:{id:'test',getURL:p=>'ext://test/'+p,onMessage:{addListener:f=>chrome.send=f}},storage:{local:{get:async()=>saved,set:async o=>Object.assign(saved,o)}}}
@@ -506,4 +506,16 @@ test('Claude separates session, all models and model limits from plan restrictio
  const gate=readUsage('https://claude.ai/upgrade',[['','Usage settings are only available on Pro, Max, and Ultra plans.']])
  assert.equal(gate.status,'restricted')
  assert.equal((await saveUsage(gate)).length,0)
+})
+
+test('Antigravity only accepts explicit model percentages inside usage views',async()=>{
+ const url='https://antigravity.google.com/remote?path=%2F'
+ const items=[['Gemini 3 Pro','Gemini 3 Pro 5% remaining Resets in 4h'],['Claude Sonnet','Claude Sonnet 50% used']]
+ assert.equal(readUsage(url+'onboarding',items).status,'setup')
+ assert.equal(readUsage(url+'chat',[]),null)
+ const rows=await saveUsage(readUsage(url+'settings%2Fusage',items))
+ assert.deepEqual(rows.map(r=>r.used),[95,50])
+ assert.match(JSON.stringify(report(rows).alerts),/95% alert/)
+ assert.throws(()=>observation({...rows[0],metric:'Percent'}))
+ assert.equal(readUsage(url+'usage',[['Gemini Pro','Gemini Pro 45%']]).status,'unsupported')
 })

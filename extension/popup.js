@@ -4,9 +4,9 @@ $('settings').onclick=()=>chrome.runtime.openOptionsPage()
 async function run(preview,opening=false){
  try{
   const [tab]=await chrome.tabs.query({active:true,currentWindow:true})
-  const provider=({'https://chatgpt.com':'ChatGPT','https://claude.ai':'Claude','https://gemini.google.com':'Gemini'})[new URL(tab.url).origin]
+  const provider=({'https://chatgpt.com':'ChatGPT','https://claude.ai':'Claude','https://gemini.google.com':'Gemini','https://antigravity.google.com':'Antigravity'})[new URL(tab.url).origin]
 
-  if(!preview&&['Gemini','Claude'].includes(provider)){
+  if(!preview&&['Gemini','Claude','Antigravity'].includes(provider)){
    const [{result}]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:readProvider})
    if(!result){
     if(opening)return
@@ -17,7 +17,8 @@ async function run(preview,opening=false){
    return
   }
   if(opening)return
-  if(!provider)throw Error('Open ChatGPT, Claude or Gemini. Antigravity requires manual entry.')
+  if(preview&&provider==='Antigravity')throw Error('Draft preview unavailable for Antigravity.')
+  if(!provider)throw Error('Open a supported usage page.')
   if(!preview&&!(await chrome.storage.local.get('desktop')).desktop)throw Error('Enable desktop pairing first.')
   const [{result}]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:scan,args:[provider,preview]})
   if(!result)throw Error(preview?'No supported draft found.':'Unsupported or ambiguous usage panel. Enter a manual snapshot.')

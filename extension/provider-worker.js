@@ -1,4 +1,5 @@
 const providerRules={
+ Antigravity:{origin:'https://antigravity.google.com',route:/^\//,metrics:['Gemini Pro','Gemini Flash','Claude models','GPT-OSS'],states:['setup']},
  Claude:{origin:'https://claude.ai',route:/^\/(?:settings\/usage\/?$|upgrade(?:\/|$))/,metrics:['Session','Weekly','Sonnet','Opus'],states:['restricted']},
  Gemini:{origin:'https://gemini.google.com',route:/^\/(?:u\/\d+\/)?usage\/?$/,metrics:['Current','Weekly']}
 }

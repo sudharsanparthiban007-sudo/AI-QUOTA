@@ -3,7 +3,7 @@ import {validId,record,validate} from './ledger.js'
 export function observation(body){
  if(!validId(body.id)||!Number.isSafeInteger(body.time)||Object.keys(body).some(k=>!['id','time','provider','metric','used','limit','reset'].includes(k)))throw Error()
  const {provider='ChatGPT',metric,used,limit,reset}=body
- if(provider==='Antigravity'||provider==='Codex'&&!['5-hour','Weekly'].includes(metric))throw Error()
+ if(provider==='Antigravity'&&!['Gemini Pro','Gemini Flash','Claude models','GPT-OSS'].includes(metric)||provider==='Codex'&&!['5-hour','Weekly'].includes(metric))throw Error()
  const fields=metric?{kind:'Quota',metric,used,limit,reset}:{kind:'Usage',metric:'Messages',quantity:1}
  if(!metric&&(provider!=='ChatGPT'||Object.keys(body).length>3))throw Error()
  return validate({...record({...fields,provider},'Observed'),id:body.id,time:body.time})

@@ -1,6 +1,7 @@
 (()=>{
  const web=location.origin==='https://limitly-rho.vercel.app'
  const links={
+  Antigravity:['https://antigravity.google.com/','Open Antigravity (Settings > Usage)'],
   Claude:['https://claude.ai/settings/usage','Open Usage'],
   Gemini:['https://gemini.google.com/usage','Open Usage']
  }
@@ -9,7 +10,7 @@
  grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px;margin:12px 0'
  if(web)document.querySelector('main')?.before(grid)
  else document.querySelector('#settings').after(grid)
- const states={restricted:'Claude requires an eligible paid plan to view usage.',unsupported:'No unambiguous percentage found. Refresh the usage view.'}
+ const states={setup:'Finish Antigravity setup to view usage.',restricted:'Claude requires an eligible paid plan to view usage.',unsupported:'No unambiguous percentage found. Refresh the usage view.'}
  const percent=n=>Number(n.toFixed(2))+'%'
  const time=t=>new Date(t).toLocaleString()
  function countdown(reset){
@@ -18,7 +19,7 @@
  }
  const panels=[]
  for(const [name,[url,cta]] of Object.entries(links)){
-  const panel=element('section'),data=element('div'),a=element('a',cta+' ↗'),mode=element('small')
+  const panel=element('section'),data=element('div'),a=element('a',cta),mode=element('small')
   a.href=url;a.target='_blank';a.rel='noopener noreferrer'
   a.style.cssText='display:block;color:inherit;font-weight:600;margin-top:12px'
   panel.style.cssText='border:1px solid #9282d977;border-radius:14px;padding:16px;min-width:0'
