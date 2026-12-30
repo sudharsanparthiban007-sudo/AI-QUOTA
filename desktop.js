@@ -1,3 +1,4 @@
+import {estimate} from './economy.js'
 import {createServer} from 'node:http'
 import {randomBytes} from 'node:crypto'
 import {readFileSync,writeFileSync,mkdirSync,existsSync,copyFileSync} from 'node:fs'
@@ -36,7 +37,8 @@ export function desktop(file,port,secret,session){
     store.put(r);return json(true)
    }
    if(req.url==='/state')return json(store.all())
-   if(req.url==='/add'){const r=record(body);store.put(r);return json(r)}
+   if(req.url==='/estimate'){const r=estimate(store.all(),body.scope,body.usage);store.put(r);return json(r)}
+   if(req.url==='/add'){if(['Estimate','Prediction'].includes(body.kind))throw Error();const r=record(body);store.put(r);return json(r)}
    if(req.url==='/remove'&&validId(body.id))return json(store.db.prepare('DELETE FROM ledger WHERE id=?').run(body.id).changes)
    return json(false,404)
   }catch{return json(false,400)}

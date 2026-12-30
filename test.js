@@ -205,3 +205,15 @@ test('provider adapters support visible percent only, decimal commas, missing an
   nodes=[];assert.equal(ctx.scan(p,false),null)
  }
 })
+
+import {estimate,totals,cost} from './economy.js'
+test('versioned prices, cache discounts, media and tools, distinct currencies and recurring fees',()=>{
+ const p=record({kind:'Price',currency:'USD',input:2,output:5,cached:1,media:0.1,tool:1,effective:'2025-01-01',url:'https://example.org/rates'})
+ const u={input:1000000,cached:500000,output:1000000,media:5,tool:1}
+ const e=estimate([p],p,u)
+ assert.equal(e.amount,8);assert.equal(e.priceId,p.id)
+ assert.throws(()=>cost(p,{...u,cached:1000001}))
+ assert.equal(estimate([{...p,effective:'2026-01-01',input:4},p],p,u).amount,9)
+ assert.equal(e.amount,8)
+ assert.deepEqual(totals([e,record({kind:'Bill',currency:'INR',period:'2026-01-01',amount:90}),record({kind:'Subscription',amount:20,cycle:'Monthly',currency:'USD',renewal:'2026-01-03'})]),{'USD Estimate ':8,'INR Bill ':90,'USD Subscription Monthly':20})
+})
