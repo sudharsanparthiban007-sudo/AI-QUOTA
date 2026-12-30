@@ -139,11 +139,15 @@ if(typeof document!=='undefined')(()=>{
    const card=add(board,'article','')
    add(card,'h2',name)
    if(!metrics.size)add(card,'small','No reading yet')
+   if(name==='Codex'&&(!metrics.has('5-hour')||metrics.get('5-hour').expired)){
+    add(card,'small','5-hour: waiting for a current reading')
+   }
    const entries=Array.from(metrics.values()).sort((a,b)=>Number(b.metric==='Credits')-Number(a.metric==='Credits'))
    for(const r of entries){
     const line=add(card,'div','')
     add(line,'span',r.metric)
     const value=add(line,'b',r.label)
+    if(r.reset&&!r.expired)add(card,'small','Resets '+new Date(r.reset).toLocaleString())
     if(!r.expired&&r.value===0)value.className='emptyBalance'
     add(card,'small',(r.stale?'Stale / ':'')+r.source+' / '+new Date(r.time).toLocaleString())
    }

@@ -893,3 +893,20 @@ test('direct limits isolate buckets, timestamps and zero without prompts',async(
  assert.equal(result.rows[0].used,0)
  assert.deepEqual(calls,['initialize','initialized','account/rateLimits/read'])
 })
+
+test('normal-use quotas validate site, opt-in, direction, conflicts and zero for every browser provider',async()=>{
+ let receive
+ const saved={}
+ const ctx={chrome:{runtime:{onMessage:{addListener:fn=>receive=fn}},storage:{local:{get:async()=>saved,set:async data=>Object.assign(saved,data)}}}}
+ for(const script of ['credit-label','credit-worker'])runInNewContext(readFileSync('extension/'+script+'.js','utf8'),ctx)
+ const send=(origin,labels)=>new Promise(resolve=>{if(!receive({type:'normal-limits',rows:ctx.visibleLimits(labels)},{origin:'https://'+origin,frameId:0},resolve))resolve(false)})
+ for(const [origin,name,label,used] of [['chatgpt.com','ChatGPT','5-hour limit 40% left',60],['gemini.google.com','Gemini','Current usage 0% used',0],['claude.ai','Claude','Current session 100% remaining',0],['antigravity.google.com','Antigravity','Gemini Models Weekly Limit Remaining: 0%',100]]){
+  assert.equal(await send(origin,[label]),false)
+  saved['inline'+name]=true
+  assert.equal(await send(origin,[label]),true)
+  assert.equal(saved['normal'+name][0].used,used)
+ }
+ assert.equal(await send('claude.ai',['Gemini Pro 4% left']),false)
+ assert.equal(await send('gemini.google.com',['Weekly 5% left','Weekly 9% left']),false)
+ assert.equal(await send('chatgpt.com',['Weekly 30%','Weekly 200% left','2% left']),false)
+})
