@@ -1,3 +1,4 @@
+import {polling,syncBill} from './billing.js'
 import {vault,countInput} from './provider.js'
 import {seal,unseal,csv} from './backup.js'
 import {report} from './report.js'
@@ -14,6 +15,7 @@ export const token=()=>randomBytes(32).toString('hex')
 export function desktop(file,port,secret,session){
  if(!secret||!session||secret===session)throw Error('Missing pairing')
  const store=ledger(file),host='127.0.0.1:'+port
+ const polls=polling(store)
  let since=0,hits=0
  const server=createServer(async(req,res)=>{
   function json(value,status=200){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value))}
@@ -61,6 +63,8 @@ export function desktop(file,port,secret,session){
     return json(report(rows,body))
    }
    if(req.url==='/state')return json(store.all())
+   if(req.url==='/bill')return json(await syncBill(store,body.scope,body.period))
+   if(req.url==='/poll'){if(body.scope)polls.change(body.scope,body.on===true);return json(polls.list())}
    if(req.url==='/credential'){
     if(!['save','clear'].includes(body.operation))throw Error()
     await vault(body.scope,body.purpose,body.operation,body.key)
@@ -87,7 +91,7 @@ export function desktop(file,port,secret,session){
    return json(false,404)
   }catch{return json(false,400)}
  })
- server.on('close',()=>store.close())
+ server.on('close',()=>{polls.close();store.close()})
  return server
 }
 export function paths(){

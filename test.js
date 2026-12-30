@@ -311,3 +311,16 @@ test('Windows protected credential round trip and deletion',{skip:process.platfo
  }finally{await vault(scope,'count','clear')}
  await assert.rejects(vault(scope,'count','read'))
 })
+
+import {bill} from './billing.js'
+test('organization costs normalize cents, separate account scope and reject partial or absent reports',async()=>{
+ const scope={provider:'Claude',account:'Work',model:'Example',profile:'Personal'}
+ const mock=data=>async()=>({ok:true,json:async()=>data})
+ const data={data:[{results:[{currency:'USD',amount:'135.5'}]}]}
+ const r=await bill(scope,'2025-01-01','test',mock(data))
+ assert.equal(r.amount,1.355);assert.equal(r.source,'Verified');assert.equal(r.model,'Organization')
+ await assert.rejects(bill(scope,'2025-01-01','test',mock({...data,has_more:true})))
+ await assert.rejects(bill(scope,'2025-01-01','test',mock({data:[]})))
+ const open=await bill({...scope,provider:'ChatGPT'},'2025-01-01','test',mock({data:[{results:[{amount:{value:3.5,currency:'usd'}}]}]}))
+ assert.equal(open.amount,3.5)
+})

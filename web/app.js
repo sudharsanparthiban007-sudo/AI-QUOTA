@@ -63,6 +63,7 @@ function render(){
   s=cards(media.map(m=>{const activity=rows.filter(x=>x.kind==='Usage'&&x.metric===m);return card(m,'<strong>'+(activity.length?activity.reduce((n,r)=>n+r.quantity,0):'Unknown')+'</strong>','All recorded events')}))+section('Add image activity',log(media))+section('Image allowance',quota(media))+section('Media history',timeline(rows.filter(x=>media.includes(x.metric))));break
  case 'Costs':
   s=section('API costs and recurring fees',totals(report.totals)+'<small>Bills are manually entered actual charges. Estimates use the newest effective price for this model. Fees list each saved plan separately.</small>')+
+  section('Organization billing','OpenAI and Claude admin keys only. Choose a completed UTC day. Refreshing the same day replaces that verified entry. Keep manually entered bills separate to avoid double counting. Use Organization as the model for budgets.'+form('SyncBill',field('period','UTC date','date'),'Fetch daily cost')+form('Poll',choice('mode','Yesterday’s costs',['Start hourly refresh','Stop refresh','Check status']),'Apply for this session'))+
   section('Record an API bill',form('Bill',money()+num('amount','Amount')+field('period','Billing date','date')))+
   section('Recurring subscription',form('Subscription',money()+num('amount','Fee')+choice('cycle','Billing',['Monthly','Yearly'])+field('renewal','Renewal date','date')))+
   section('Monthly API budget',form('Budget',money()+num('amount','Budget')))+
@@ -124,6 +125,14 @@ $('view').onsubmit=guard(async e=>{
  }
  const pick=o=>Object.fromEntries(Object.keys(defaults).map(k=>[k,o[k]]))
  const scope=pick(obj)
+ if(kind==='SyncBill'){
+  const r=await api('bill',{scope,period:obj.period})
+  filter={...scope,model:'Organization'};tell('Verified '+r.amount+' USD');return refresh()
+ }
+ if(kind==='Poll'){
+  const jobs=await api('poll',obj.mode==='Check status'?{}:{scope,on:obj.mode.startsWith('Start')})
+  return tell(jobs.map(j=>identity(j.scope)+' · '+j.status).join(' / ')||'No active refresh jobs.')
+ }
  if(kind==='Credential'){
   if(obj.operation==='clear'&&!confirm('Remove this saved key?'))return
   await api('credential',{scope,purpose:obj.purpose,operation:obj.operation,key:obj.key});f.reset();return tell('Credential updated.')
