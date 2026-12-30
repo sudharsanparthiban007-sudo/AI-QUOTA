@@ -1,6 +1,8 @@
-# Limitly 3.14 for Windows
+# Limitly 3.17.2 for Windows
 
-This local-first build uses Node.js 26, SQLite, a Windows .NET Framework helper, and an Edge app window with a browser fallback. It keeps the hosted V2 counter independent. There is no mandatory cloud account. No AI models run locally.
+This local-first build uses Node.js 26, SQLite, a Windows .NET Framework helper, and an Edge app window with a browser fallback. It keeps the hosted counter independent. There is no mandatory cloud account. No AI models run locally.
+
+Run package-v2.ps1 to build the versioned Vercel ZIP with the matching extension. Deploy only that ZIP to the web host. Keep desktop files local.
 
 ## Start
 
@@ -14,8 +16,8 @@ This local-first build uses Node.js 26, SQLite, a Windows .NET Framework helper,
 ## What to expect
 
 - ChatGPT messages are inferred from trusted composer actions and page state. Counts can miss or duplicate sends. Test one ordinary message and check for one Observed row. The extension popup displays pending desktop deliveries. An exclamation mark means delivery or storage trouble.
-- ChatGPT, Claude and Gemini support an explicit visible percentage check or optional watching in extension settings. The experimental adapters require one visible labeled percentage with a maximum of 100. Claude only scans its settings/usage page. Layouts without those signals require manual snapshots. Antigravity is manual. No official subscription entitlement is inferred.
-- The Vercel V2 dashboard remains a separate browser counter. The Windows app uses the SQLite ledger in %LOCALAPPDATA%\Limitly. The original project's V2 database is copied on first direct startup if present. A separate install cannot discover an unrelated project's old database.
+- Open Limitly on Gemini Usage, Claude Settings / Usage, or Antigravity Settings / Usage. Automatic checks are optional per site in extension settings. Readings require a visible supported panel in the same browser profile. Claude can require a paid plan. Unknown resets stay unknown. Browser history is shared across accounts in one profile.
+- The Vercel dashboard remains a separate browser counter. The Windows app uses the SQLite ledger in %LOCALAPPDATA%\Limitly. The original project's V2 database is copied on first direct startup if present. A separate install cannot discover an unrelated project's old database.
 - Usage and Images record manual counts. Analytics counts logged activity only. Missing quota is unknown. Forecasting uses two growing observations with the same reset time. Alerts are on-screen and the overview refreshes every 15 seconds.
 - Prompt Meter saves predicted numeric ranges, never the draft. Five comparable outcomes are needed for historical bands. The separate official count form sends your text only after confirmation. The selected model must be valid for the configured API. No attachments are read.
 - Costs use supplied dated rates and currency. Bills, estimates and subscriptions stay separate. Remove an obsolete recurring fee when replacing it. Set model to Organization for organization-level budgets. Do not duplicate imported bills with manual entries. Billing supports complete UTC days and optional hourly refresh of yesterday during the session.

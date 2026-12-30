@@ -1,3 +1,4 @@
+document.querySelector('h1').textContent='Limitly v'+chrome.runtime.getManifest().version
 const box=document.getElementById('desktop')
 chrome.storage.local.get('desktop').then(({desktop})=>{
  box.checked=!!desktop

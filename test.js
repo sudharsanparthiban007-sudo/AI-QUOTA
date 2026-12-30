@@ -533,3 +533,13 @@ test('Antigravity remote Settings dialog reports Gemini weekly remaining without
  dialog.querySelectorAll=()=>[]
  assert.equal(read(),null)
 })
+
+test('release versions and packaged browser files agree',()=>{
+ const {version}=JSON.parse(readFileSync('package.json'))
+ assert.equal(JSON.parse(readFileSync('extension/manifest.json')).version,version)
+ for(const path of ['web/home.html','web/index.html','README.md'])assert.ok(readFileSync(path,'utf8').includes(version),path)
+ assert.ok(readFileSync('web/index.html','utf8').includes('/Limitly-Extension-v'+version+'.zip'))
+ const files=JSON.parse(readFileSync('distribution.json'))
+ const scripts=JSON.parse(readFileSync('extension/manifest.json')).content_scripts.flatMap(entry=>entry.js)
+ for(const file of [...scripts,'provider-worker.js','provider-read.js','provider-watch.js'])assert.ok(files.includes('extension/'+file))
+})

@@ -1,6 +1,9 @@
 $ErrorActionPreference='Stop'
 Set-Location -LiteralPath $PSScriptRoot
-$files='manifest.json','counter.js','dashboard.js','worker.js','options.html','options.js','popup.html','popup.js','scan.js','watch.js','codex.js','plan-worker.js','plan-panel.js','provider-panel.js','provider-read.js','provider-watch.js','provider-worker.js'
-$paths=$files | ForEach-Object { Join-Path 'extension' $_ }
-Compress-Archive -LiteralPath $paths -DestinationPath web/limitly-extension-v2.zip -Force
-Compress-Archive -LiteralPath web/index.html,web/limitly-extension-v2.zip -DestinationPath limitly-v2.zip -Force
+$version=(Get-Content -Raw package.json | ConvertFrom-Json).version
+if($version -ne (Get-Content -Raw extension/manifest.json | ConvertFrom-Json).version){throw 'Extension version mismatch'}
+$name="Limitly-Extension-v$version.zip"
+if(!(Get-Content -Raw web/index.html).Contains("/$name")){throw 'Stale download link'}
+$paths=(Get-Content -Raw distribution.json | ConvertFrom-Json) | Where-Object { $_ -like 'extension/*' }
+Compress-Archive -LiteralPath $paths -DestinationPath "web/$name" -Force
+Compress-Archive -LiteralPath @('web/index.html',"web/$name") -DestinationPath "Limitly-Web-v$version.zip" -Force

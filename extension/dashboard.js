@@ -3,6 +3,12 @@ const storage=chrome.storage.local
 function signal(state){
  document.documentElement.dataset.limitly=state
  document.dispatchEvent(new Event('limitly-sync'))
+ const legacy=document.querySelector?.('#setup a[href="/limitly-extension-v2.zip"]')
+ if(legacy){
+  legacy.hidden=true
+  document.querySelector('h1').textContent='AI usage'
+  document.querySelector('h1 + p').textContent='Limitly extension v'+chrome.runtime.getManifest().version+' | '+(state==='connected'?'Connected':'Sync pending')+' | This browser only'
+ }
 }
 async function drain(){
  try{

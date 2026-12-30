@@ -1,3 +1,4 @@
+document.querySelector('h2').textContent='Limitly v'+chrome.runtime.getManifest().version
 const $=id=>document.getElementById(id)
 $('open').onclick=()=>chrome.tabs.create({url:'https://limitly-rho.vercel.app/'})
 $('settings').onclick=()=>chrome.runtime.openOptionsPage()
