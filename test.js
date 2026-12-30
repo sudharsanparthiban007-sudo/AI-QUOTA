@@ -742,3 +742,23 @@ test('two devices exchange encrypted files, deduplicate overlapping events and d
  a.stop();await a.run()
  assert.equal(bytes(),prev)
 })
+
+test('credit labels refresh unchanged zero only while visible and ignore conflicting values',async()=>{
+ let tick,now=1000,labels=['Remaining AI credits: 0']
+ const seen=[]
+ const document={hidden:false,addEventListener(){},querySelectorAll:()=>labels.map(innerText=>({innerText,getAttribute(){},closest:()=>false,getClientRects:()=>[1],checkVisibility:()=>true}))}
+ const context={window:{},document,location:{pathname:'/app'},setInterval:f=>tick=f,Date:{now:()=>now},chrome:{runtime:{id:'test',sendMessage:async msg=>{seen.push(msg.amount);return true}}}}
+ runInNewContext(readFileSync('extension/credit-label.js','utf8'),context)
+ await new Promise(resolve=>setImmediate(resolve))
+ now+=30000;await tick()
+ assert.deepEqual(seen,[0])
+ now+=30000;await tick()
+ document.hidden=true;now+=60000;await tick()
+ assert.deepEqual(seen,[0,0])
+ document.hidden=false;labels=['8 available credits','AI credits available: 5'];await tick()
+ assert.equal(seen.length,2)
+ labels=['8 available credits'];await tick()
+ assert.deepEqual(seen,[0,0,8])
+ context.location.pathname='/settings/usage';now+=60000;await tick()
+ assert.equal(seen.length,3)
+})

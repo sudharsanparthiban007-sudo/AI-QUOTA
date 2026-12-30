@@ -12,6 +12,7 @@
   const data=await chrome.storage.local.get(names.flatMap(n=>['inline'+n,'balance'+n]))
   balances.replaceChildren()
   balances.hidden=!names.some(n=>data['inline'+n])
+  if(!balances.hidden){const h=document.createElement('h2');h.textContent='Last observed credit balances';balances.append(h)}
   for(const name of names){
    if(!data['inline'+name])continue
    const r=data['balance'+name],p=document.createElement('p')

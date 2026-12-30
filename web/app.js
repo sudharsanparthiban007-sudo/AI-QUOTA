@@ -202,9 +202,10 @@ setInterval(guard(async()=>{if(page==='Overview'&&!document.hidden)await refresh
 let team=null
 function teamTotals(snapshots){
  const seen=new Set(),members=new Map()
- for(const snapshot of [...snapshots].sort((a,b)=>b.time-a.time)){
+ for(const snapshot of [...snapshots].sort((a,b)=>a.device.localeCompare(b.device))){
   if(!members.has(snapshot.alias))members.set(snapshot.alias,{alias:snapshot.alias,time:snapshot.time,devices:0,totals:new Map()})
   const member=members.get(snapshot.alias)
+  member.time=Math.max(member.time,snapshot.time)
   member.devices++
   for(const r of snapshot.rows){
    if(seen.has(r.id))continue
