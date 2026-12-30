@@ -69,3 +69,22 @@ for(const mode of ['inline','activity'])for(const [name,origin] of Object.entrie
   finally{box.disabled=false}
  }
 }
+
+const notify=document.getElementById('notify')
+const permission={permissions:['notifications']}
+chrome.storage.local.get('alertsEnabled').then(async data=>{
+ notify.checked=!!data.alertsEnabled&&await chrome.permissions.contains(permission)
+})
+notify.onchange=async()=>{
+ const state=document.getElementById('notifyState')
+ try{
+  if(notify.checked&&!await chrome.permissions.request(permission))throw Error()
+  await chrome.storage.local.set({alertsEnabled:notify.checked})
+  if(!notify.checked)await chrome.permissions.remove(permission)
+  state.textContent=notify.checked?'Notifications on.':'Notifications off.'
+ }catch{
+  notify.checked=false
+  await chrome.storage.local.set({alertsEnabled:false})
+  state.textContent='Notifications unavailable. Check browser permissions.'
+ }
+}

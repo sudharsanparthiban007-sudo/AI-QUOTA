@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Limitly - Local AI usage",
-  "version": "3.22.0",
+  "version": "3.23.0",
   "permissions": [
     "storage",
     "alarms",
@@ -39,6 +39,7 @@
       ]
     }
   ],
+  "optional_permissions": ["notifications"],
   "optional_host_permissions": [
     "https://claude.ai/*",
     "https://gemini.google.com/*",

@@ -678,3 +678,22 @@ test('web prompt meter shows ranges, separates blank rates from free use and kee
  assert.equal(el('draft').value,'')
  assert.equal(el('creditBand').textContent,'Unknown')
 })
+
+test('opt-in alerts deduplicate readings, ignore stale data, handle escalation, reset and pause',async()=>{
+ const sent=[],row={metric:'Weekly',time:Date.now(),reset:Date.now()+100000,used:80}
+ const saved={alertsEnabled:true,planHistory:[row,{...row,used:99}]}
+ const on={addListener(){}}
+ let next=null
+ const chrome={storage:{local:{get:async()=>saved,set:async o=>Object.assign(saved,o)},onChanged:on},permissions:{contains:async()=>true},
+  alarms:{onAlarm:on,clear:async()=>next=null,create:async(_,a)=>next=a.when},notifications:{create:async(_,o)=>sent.push(o.message)},runtime:{onStartup:on,onInstalled:on}}
+ const ctx={chrome}
+ runInNewContext(readFileSync('extension/alerts.js','utf8'),ctx)
+ await ctx.checkAlerts();await ctx.checkAlerts()
+ assert.equal(sent.length,1);assert.equal(next,row.reset)
+ row.used=92;await ctx.checkAlerts();assert.match(sent[1],/90%/)
+ row.reset=Date.now()-1000;await ctx.checkAlerts();await ctx.checkAlerts()
+ assert.match(sent[2],/reset time/);assert.equal(next,null)
+ row.reset=null;row.time-=3600000;await ctx.checkAlerts()
+ row.time=Date.now();saved.alertsEnabled=false;await ctx.checkAlerts()
+ assert.equal(sent.length,3)
+})

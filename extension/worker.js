@@ -1,4 +1,4 @@
-if(typeof importScripts==='function')importScripts('plan-worker.js','provider-worker.js','credit-worker.js')
+if(typeof importScripts==='function')importScripts('plan-worker.js','provider-worker.js','credit-worker.js','alerts.js')
 const site='https://limitly-rho.vercel.app/'
 const storage=chrome.storage.local
 
