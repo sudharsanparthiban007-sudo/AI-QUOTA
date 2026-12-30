@@ -85,7 +85,7 @@ chrome.runtime.onInstalled.addListener(async details=>{
  await retry()
 })
 
-// The native host reads local metadata. No provider request or browser tab.
+// Direct reads require explicit local configuration and browser opt-in.
 async function syncLocalCodex(){
  const enabled=async()=>{
   const {desktop,planEnabled}=await storage.get(['desktop','planEnabled'])
@@ -93,20 +93,24 @@ async function syncLocalCodex(){
  }
  if(!await enabled()){
   await chrome.alarms.clear('local-codex')
-  await storage.remove('localCodex')
+  await storage.remove(['localCodex','localClaude'])
   return
  }
  if(!await chrome.alarms.get('local-codex'))await chrome.alarms.create('local-codex',{periodInMinutes:2})
  try{
-  const reply=await chrome.runtime.sendNativeMessage('app.limitly.bridge',{type:'local-quota'})
+  const {directLimits}=await storage.get('directLimits')
+  const reply=await chrome.runtime.sendNativeMessage('app.limitly.bridge',{type:directLimits?'provider-quota':'local-quota'})
+  if(!!(await storage.get('directLimits')).directLimits!==!!directLimits)return
+  if(directLimits&&await enabled())await storage.set({localClaude:reply?.localClaude||[]})
+  else await storage.remove('localClaude')
   if(await enabled())await storage.set({localCodex:reply?.localCodex??null})
- }catch{await storage.remove('localCodex')}
+ }catch{await storage.remove(['localCodex','localClaude'])}
 }
 if(typeof importScripts==='function'){
  chrome.runtime.onStartup.addListener(syncLocalCodex)
  chrome.runtime.onInstalled.addListener(syncLocalCodex)
  chrome.alarms.onAlarm.addListener(a=>{if(a.name==='local-codex')syncLocalCodex()})
  chrome.storage.onChanged.addListener((changes,area)=>{
-  if(area==='local'&&(changes.desktop||changes.planEnabled))syncLocalCodex()
+  if(area==='local'&&(changes.desktop||changes.planEnabled||changes.directLimits))syncLocalCodex()
  })
 }

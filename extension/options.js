@@ -88,3 +88,7 @@ notify.onchange=async()=>{
   state.textContent='Notifications unavailable. Check browser permissions.'
  }
 }
+
+const directLimits=document.getElementById('directLimits')
+chrome.storage.local.get('directLimits').then(data=>directLimits.checked=!!data.directLimits)
+directLimits.onchange=()=>chrome.storage.local.set({directLimits:directLimits.checked})

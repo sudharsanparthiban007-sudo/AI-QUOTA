@@ -1,4 +1,4 @@
-import {localQuota} from './local-quota.js'
+import {localQuota,liveCodex,cachedClaude} from './local-quota.js'
 import {readFileSync} from 'node:fs'
 import {validId,record,validate} from './ledger.js'
 export function observation(body){
@@ -31,6 +31,10 @@ export async function relay(input,origin,config){
   if(buf.length===size+4){
    const event=JSON.parse(buf.subarray(4).toString())
    if(event?.type==='local-quota'&&Object.keys(event).length===1)return {localCodex:await localQuota()}
+   if(event?.type==='provider-quota'&&Object.keys(event).length===1){
+    const [live,local,claude]=await Promise.all([liveCodex().catch(()=>null),localQuota(),cachedClaude()])
+    return {localCodex:live??local,localClaude:claude}
+   }
    observation(event)
    const r=await fetch('http://127.0.0.1:'+config.port+'/native',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+config.secret},body:JSON.stringify(event),redirect:'error',signal:AbortSignal.timeout(3500)})
    return r.ok&&await r.json()===true

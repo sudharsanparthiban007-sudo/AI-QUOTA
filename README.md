@@ -1,4 +1,4 @@
-# Limitly 4.6.0 for Windows
+# Limitly 4.7.0 for Windows
 
 This local-first build uses Node.js 26, SQLite, a Windows .NET Framework helper, and an Edge app window with a browser fallback. It keeps the hosted counter independent. There is no mandatory cloud account. No AI models run locally.
 
@@ -82,3 +82,10 @@ In Brave, Chrome or Edge reload the extension from this release and refresh exis
 
 The English usage page shows a shared allowance. The adapter only matches 5-hour and weekly limit labels with an explicit percentage left, remaining or used. Alerts are displayed at 80, 90 and 95 percent used. The browser keeps up to 500 changes and displays the latest 20. Switch off capture or clear history in extension options. Browser profiles should each use one account. If paired, new readings also go to the Windows app as Codex quota records. The web panel and desktop show last observed data. Reopen or reload Usage to refresh. Countdown timestamps derived from rounded durations are approximate. Expired snapshots need a new reading. No hidden API, cookies or prompt content are used by this adapter.
 
+
+## Optional direct desktop limits
+
+Use the updated Windows bridge and extension, enable Windows pairing, plan tracking and Desktop quota refresh. Restart the browser after setting environment variables. The paired browser checks every two minutes. Desktop and browser accounts can differ.
+
+- Codex requires a signed-in official CLI. Set the user environment variable LIMITLY_CODEX_EXE to its absolute codex.exe path. The bridge uses app-server account/rateLimits/read and falls back to timestamped local sessions if unavailable.
+- Claude Code can run node "D:/ai quota/local-quota.js" --claude as its statusLine command (adjust the path to your installation). This replaces the displayed status line if configured. It saves only reported usage percentages, reset times and the observation time under ~/.limitly/claude.json. Remove the command and that file to stop collection. The bridge reads this file only with desktop refresh enabled.

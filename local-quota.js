@@ -52,3 +52,86 @@ export async function localQuota(root=join(process.env.CODEX_HOME||join(homedir(
   return latest
  }catch{return null}
 }
+
+import {spawn} from 'node:child_process'
+import {isAbsolute} from 'node:path'
+import {mkdir,readFile,writeFile} from 'node:fs/promises'
+
+export function directQuota(result,now=Date.now()){
+ const r=result?.rateLimitsByLimitId?.codex??result?.rateLimits
+ if(!r||r.limitId&&r.limitId!=='codex')return null
+ const rows=[]
+ for(const w of [r.primary,r.secondary]){
+  const metric=w?.windowDurationMins===300?'5-hour':w?.windowDurationMins===10080?'Weekly':null
+  const used=w?.usedPercent,reset=w?.resetsAt==null?null:w.resetsAt*1000
+  if(metric&&Number.isFinite(used)&&used>=0&&used<=100&&
+   (reset===null||Number.isSafeInteger(reset)&&reset>now&&reset<=now+w.windowDurationMins*60000+60000)&&!rows.some(x=>x.metric===metric))
+   rows.push({metric,used,reset})
+ }
+ const c=r.credits
+ const balance=c?.unlimited===true?'Unlimited':/^\d{1,12}(\.\d{1,8})?$/.test(String(c?.balance))?Number(c.balance):null
+ return rows.length||balance!==null?{time:now,rows,balance,direct:true}:null
+}
+// Only a locally configured executable can be launched. No command or path from the browser.
+export function liveCodex(exe=process.env.LIMITLY_CODEX_EXE,start=spawn){
+ if(!exe||!isAbsolute(exe)||!/[\\/]codex\.exe$/i.test(exe))return Promise.resolve(null)
+ return new Promise(resolve=>{
+  const child=start(exe,['app-server'],{windowsHide:true,stdio:['pipe','pipe','ignore'],cwd:homedir()})
+  let buffer='',ready=false,done=false
+  const finish=value=>{
+   if(done)return
+   done=true;clearTimeout(timer);child.kill();resolve(value)
+  }
+  const timer=setTimeout(()=>finish(null),5000)
+  const send=message=>child.stdin.write(JSON.stringify(message)+'\n')
+  child.once('error',()=>finish(null))
+  child.once('close',()=>finish(null))
+  child.stdin.on('error',()=>finish(null))
+  child.stdout.setEncoding('utf8').on('data',chunk=>{
+   buffer+=chunk
+   if(buffer.length>524288)return finish(null)
+   let pos
+   while(!done&&(pos=buffer.indexOf('\n'))>=0){
+    let msg
+    try{msg=JSON.parse(buffer.slice(0,pos))}catch{return finish(null)}
+    buffer=buffer.slice(pos+1)
+    if(msg?.error)return finish(null)
+    if(msg?.id===1&&msg.result&&!ready){
+     ready=true
+     send({method:'initialized'})
+     send({id:2,method:'account/rateLimits/read'})
+    }else if(ready&&msg?.id===2)return finish(directQuota(msg.result))
+   }
+  })
+  send({id:1,method:'initialize',params:{clientInfo:{name:'limitly',version:'1.0.0'}}})
+ })
+}
+
+const cache=join(homedir(),'.limitly')
+export function claudeRows(limits,now=Date.now()){
+ const rows=[]
+ for(const [key,metric,minutes] of [['five_hour','5-hour',300],['seven_day','Weekly',10080]]){
+  const w=limits?.[key],used=w?.used_percentage,reset=w?.resets_at*1000
+  if(Number.isFinite(used)&&used>=0&&used<=100&&Number.isSafeInteger(reset)&&reset>now&&reset<=now+minutes*60000+60000)
+   rows.push({metric,used,reset,time:now})
+ }
+ return rows
+}
+export async function cachedClaude(){
+ try{
+  const data=JSON.parse(await readFile(join(cache,'claude.json'),'utf8'))
+  if(Number.isSafeInteger(data.time)&&data.time>0&&data.time<=Date.now())
+   return claudeRows(data.limits,data.time)
+ }catch{}
+ return []
+}
+if(import.meta.main&&process.argv[2]==='--claude'){
+ let input=''
+ for await(const chunk of process.stdin){input+=chunk;if(input.length>1048576)process.exit(1)}
+ const time=Date.now(),rows=claudeRows(JSON.parse(input).rate_limits,time)
+ const limits={}
+ for(const row of rows)limits[row.metric==='Weekly'?'seven_day':'five_hour']={used_percentage:row.used,resets_at:row.reset/1000}
+ await mkdir(cache,{recursive:true})
+ await writeFile(join(cache,'claude.json'),JSON.stringify({time,limits}),{mode:0o600})
+ console.log(rows.map(r=>r.metric+' '+Number((100-r.used).toFixed(2))+'% left').join(' | ')||'Claude limits unavailable')
+}

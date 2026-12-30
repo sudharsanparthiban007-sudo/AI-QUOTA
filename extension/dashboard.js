@@ -38,7 +38,7 @@ async function deviceSnapshot(){
  const target=document.getElementById?.('deviceData')
  if(!target)return
  const names=['ChatGPT','Gemini','Claude','Antigravity']
- const data=await storage.get(['planHistory','planEnabled','desktop','localCodex',...names.flatMap(n=>['quota'+n,'balance'+n,'inline'+n])])
+ const data=await storage.get(['planHistory','planEnabled','desktop','localCodex','localClaude','directLimits',...names.flatMap(n=>['quota'+n,'balance'+n,'inline'+n])])
  const rows=[]
  function add(name,items,metrics){
   const seen=new Set()
@@ -50,6 +50,7 @@ async function deviceSnapshot(){
  }
  if(data.planEnabled!==false){
   add('Codex',data.planHistory)
+  if(data.desktop&&data.directLimits)add('Claude',data.localClaude)
   const q=data.localCodex
   if(data.desktop&&q){
    add('Local Codex',q.rows.map(r=>({...r,time:q.time})))
@@ -65,7 +66,7 @@ async function deviceSnapshot(){
 }
 if(document.getElementById?.('deviceData')){
  deviceSnapshot()
- chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&Object.keys(changes).some(k=>/^(quota|plan|inline|balance|localCodex|desktop)/.test(k)))deviceSnapshot()})
+ chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&Object.keys(changes).some(k=>/^(quota|plan|inline|balance|localCodex|localClaude|directLimits|desktop)/.test(k)))deviceSnapshot()})
 }
 
 drain()

@@ -25,8 +25,9 @@
   if(panel.hidden)return
   line('h2','Codex on this PC')
   if(!q)return line('small','Waiting for a local Codex quota record and Windows pairing.')
+  line('small',q.direct?'Codex CLI / direct':'Saved session / no live response')
   line('p','Extra credits: '+(q.balance??'Unknown'))
-  for(const r of q.rows)line('p',r.metric+' plan: '+(r.reset<=Date.now()?'Reset passed':Number((100-r.used).toFixed(2))+'% left'))
+  for(const r of q.rows)line('p',r.metric+' plan: '+(r.reset&&r.reset<=Date.now()?'Reset passed':Number((100-r.used).toFixed(2))+'% left'))
   line('small',(Date.now()-q.time>900000?'Stale | ':'')+'Last recorded '+new Date(q.time).toLocaleString()+' | Local session, possibly a different account')
  }
  chrome.storage.onChanged.addListener(c=>{if(Object.keys(c).some(k=>/^(inline|balance)/.test(k))||c.desktop||c.planEnabled||c.localCodex)update()})

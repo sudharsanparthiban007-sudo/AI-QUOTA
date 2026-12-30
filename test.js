@@ -562,7 +562,7 @@ test('local Codex reads only explicit usage fields and keeps zero separate from 
 test('paired quota sync uses native messaging without opening tabs and respects pause',async()=>{
  let calls=0
  const saved={desktop:true},on={addListener(){}}
- const chrome={storage:{local:{get:async()=>saved,set:async o=>Object.assign(saved,o),remove:async k=>delete saved[k]}},alarms:{onAlarm:on,clear:async()=>{},get:async()=>true},runtime:{onInstalled:on,onStartup:on,onMessage:on,sendNativeMessage:async(_,req)=>{calls++;assert.equal(req.type,'local-quota');return {localCodex:{balance:0}}}}}
+ const chrome={storage:{local:{get:async()=>saved,set:async o=>Object.assign(saved,o),remove:async keys=>{for(const k of [keys].flat())delete saved[k]}}},alarms:{onAlarm:on,clear:async()=>{},get:async()=>true},runtime:{onInstalled:on,onStartup:on,onMessage:on,sendNativeMessage:async(_,req)=>{calls++;assert.equal(req.type,'local-quota');return {localCodex:{balance:0}}}}}
  const context={chrome}
  runInNewContext(readFileSync('extension/worker.js','utf8'),context)
  await context.syncLocalCodex()
@@ -869,4 +869,27 @@ test('overview keeps zero, missing, expired, stale and snapshot balances distinc
  assert.equal(result[2].metrics.get('Weekly').label,'Reset passed')
  assert.equal(result[3].metrics.get('Credits').stale,true)
  assert.equal(groups([],[],1000002)[3].metrics.size,0)
+})
+
+import {directQuota,claudeRows,liveCodex} from './local-quota.js'
+import {PassThrough} from 'node:stream'
+test('direct limits isolate buckets, timestamps and zero without prompts',async()=>{
+ const now=Date.now(),reset=Math.floor(now/1000)+1800
+ const r={limitId:'codex',primary:{usedPercent:0,windowDurationMins:300,resetsAt:reset},credits:{balance:'0'}}
+ assert.equal(directQuota({rateLimits:{...r,limitId:'other'}}),null)
+ assert.equal(directQuota({rateLimits:r}).balance,0)
+ assert.equal(claudeRows({five_hour:{used_percentage:0,resets_at:reset}},now)[0].used,0)
+ assert.equal(claudeRows({seven_day:{used_percentage:10,resets_at:1}},now).length,0)
+ assert.equal(await liveCodex('codex.exe'),null)
+ const calls=[]
+ const result=await liveCodex(join(tmpdir(),'codex.exe'),()=>{
+  const p=new PassThrough();p.stdin=new PassThrough();p.stdout=new PassThrough();p.kill=()=>{}
+  p.stdin.on('data',chunk=>{
+   const msg=JSON.parse(chunk);calls.push(msg.method)
+   if(msg.id)setImmediate(()=>p.stdout.write(JSON.stringify({id:msg.id,result:msg.id===1?{}:{rateLimitsByLimitId:{codex:r}}})+'\n'))
+  })
+  return p
+ })
+ assert.equal(result.rows[0].used,0)
+ assert.deepEqual(calls,['initialize','initialized','account/rateLimits/read'])
 })
