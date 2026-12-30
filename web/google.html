@@ -1,0 +1,23 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Limitly | Connect Google Drive</title>
+<style>body{font:16px/1.55 system-ui;margin:10vh auto;max-width:420px;padding:24px;color:#262043}button{background:#503bc7;color:white;padding:14px;border-radius:12px;border:0;font:inherit}</style>
+<h1>Limitly</h1><p>Choose the same Google account on both devices. Limitly requests access to its own application data in Google Drive. The snapshot is encrypted before upload.</p>
+<button disabled>Continue with Google</button><p role=status>Loading Google sign-in...</p>
+<script>
+const button=document.querySelector('button'),info=document.querySelector('[role=status]')
+function ready(){
+ if(!opener||!location.hash)return
+ const id=location.hash.slice(1)
+ if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(id))return
+ const client=google.accounts.oauth2.initTokenClient({
+  client_id:id,scope:'https://www.googleapis.com/auth/drive.appdata',include_granted_scopes:false,
+  error_callback:()=>{info.textContent='Google sign-in was cancelled or blocked.'},
+  callback:result=>{
+   if(!result.access_token||result.error){info.textContent='Access denied.';return}
+   opener.postMessage({type:'limitly-google',token:result.access_token,expires:Number(result.expires_in)},location.origin)
+   window.close()
+  }
+ })
+ button.onclick=()=>client.requestAccessToken({prompt:'select_account'})
+ info.textContent='';button.disabled=false
+}
+</script><script src="https://accounts.google.com/gsi/client" async onload="ready()" onerror="info.textContent='Google sign-in unavailable.'"></script></html>

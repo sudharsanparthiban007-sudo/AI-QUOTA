@@ -1,4 +1,4 @@
-# Limitly 4.2.0 for Windows
+# Limitly 4.3.0 for Windows
 
 This local-first build uses Node.js 26, SQLite, a Windows .NET Framework helper, and an Edge app window with a browser fallback. It keeps the hosted counter independent. There is no mandatory cloud account. No AI models run locally.
 
@@ -35,6 +35,10 @@ Open https://limitly-rho.vercel.app/ in Chrome on Android. Use Install app or th
 ## Phone snapshot
 
 On the hosted dashboard in the paired browser, expand Sync phone & laptop. Use a unique 12+ character passphrase, save the encrypted file and transfer it to your phone. Open the file on the phone under the same section with the passphrase. Only today’s totals and the latest quota readings are included. A saved copy stays encrypted in browser storage. Lock hides the open snapshot. Forget removes the browser copy.
+
+## Optional Google Drive sync
+
+Enable the Google Drive API and create a Google OAuth Web client with https://limitly-rho.vercel.app as an authorized JavaScript origin. Configure LIMITLY_GOOGLE_CLIENT_ID in the Vercel build environment and redeploy, or enter that same public client ID on both devices. Never enter client secrets. Sign into the same Google account with the same snapshot passphrase. Choose Publish on one laptop and View on the phone. Sync runs while the page is visible and authorized. The Drive app data folder contains one encrypted snapshot. Lock disconnects, leaving the remote file intact. Reconnect after token expiry.
 
 ## Start
 

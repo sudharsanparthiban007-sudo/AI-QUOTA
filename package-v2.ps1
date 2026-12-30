@@ -6,4 +6,4 @@ $name="Limitly-Extension-v$version.zip"
 if(!(Get-Content -Raw web/index.html).Contains("/$name")){throw 'Stale download link'}
 node build-web.js
 if($LASTEXITCODE){throw 'Build failed'}
-Compress-Archive -LiteralPath @("dist/index.html","dist/$name","dist/manifest.webmanifest","dist/icon-192.png","dist/icon-512.png","dist/sw.js","dist/mobile.js","dist/transfer.js") -DestinationPath "Limitly-Web-v$version.zip" -Force
+Compress-Archive -LiteralPath @("dist/index.html","dist/$name","dist/manifest.webmanifest","dist/icon-192.png","dist/icon-512.png","dist/sw.js","dist/mobile.js","dist/transfer.js","dist/drive.js","dist/google.html") -DestinationPath "Limitly-Web-v$version.zip" -Force

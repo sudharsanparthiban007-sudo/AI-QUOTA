@@ -603,7 +603,7 @@ test('Vercel publishes only the mobile shell and matching extension',t=>{
  t.after(()=>rmSync(dir,{recursive:true}))
  buildWeb(dir)
  const name='Limitly-Extension-v'+JSON.parse(readFileSync('package.json')).version+'.zip'
- assert.deepEqual(listOutput(dir).sort(),[name,'icon-192.png','icon-512.png','index.html','manifest.webmanifest','mobile.js','sw.js','transfer.js'])
+ assert.deepEqual(listOutput(dir).sort(),[name,'drive.js','google.html','icon-192.png','icon-512.png','index.html','manifest.webmanifest','mobile.js','sw.js','transfer.js'])
  assert.deepEqual(readFileSync(join(dir,'index.html')),readFileSync('web/index.html'))
  const zip=readFileSync(join(dir,name))
  let offset=0
@@ -808,4 +808,31 @@ test('phone transfer encrypts only validated readings and daily activity, exclud
  await assert.rejects(tx.seal(data,'short'))
  data.rows[0].value=200
  assert.throws(()=>tx.clean(data))
+})
+
+test('Drive transport encrypts uploads, reads without overwriting and refuses a mismatched passphrase',async()=>{
+ const ctx={crypto,TextEncoder,TextDecoder,URLSearchParams,btoa,atob}
+ const tx=runInNewContext(readFileSync('web/transfer.js','utf8')+'\ntransfers',ctx)
+ const sync=runInNewContext(readFileSync('web/drive.js','utf8')+'\ndriveSync',ctx)
+ const session={controller:new AbortController(),password:'sample passphrase',token:'test',publish:true}
+ const data={time:Date.now(),totals:[3,2,0,1,0],rows:[]}
+ let file,writes=0
+ const mock=async(url,opts)=>{
+  assert.equal(new URL(url).hostname,'www.googleapis.com')
+  assert.equal(opts.headers.Authorization,'Bearer test')
+  if(opts.method==='POST'){writes++;file=opts.body.split('\r\n')[7];return {ok:true}}
+  if(opts.method==='PATCH'){writes++;file=opts.body;return {ok:true}}
+  if(url.includes('alt=media'))return {ok:true,text:async()=>file}
+  return {ok:true,json:async()=>({files:file?[{id:'id1'}]:[]})}
+ }
+ tx.capture=()=>data
+ await sync(session,tx,mock)
+ assert.ok(!file.includes('totals'))
+ const got=await sync({...session,publish:false},tx,mock)
+ assert.equal(got.data.totals[0],3)
+ await assert.rejects(sync({...session,password:'bad password 123'},tx,mock))
+ assert.equal(writes,1)
+ data.totals[0]=4
+ await sync(session,tx,mock)
+ assert.equal(writes,2)
 })

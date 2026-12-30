@@ -48,7 +48,9 @@ export function buildWeb(out){
  const zip=extensionZip(files)
  mkdirSync(out,{recursive:true})
  for(const n of [192,512])writeFileSync(join(out,'icon-'+n+'.png'),appIcon(n))
- for(const path of ['sw.js','manifest.webmanifest','mobile.js','transfer.js'])writeFileSync(join(out,path),readFileSync('web/'+path,'utf8').replaceAll('__VERSION__',version))
+ const client=process.env.LIMITLY_GOOGLE_CLIENT_ID||''
+ if(client&&!/^[\w-]+\.apps\.googleusercontent\.com$/.test(client))throw Error('Invalid public client ID')
+ for(const path of ['drive.js','google.html','sw.js','manifest.webmanifest','mobile.js','transfer.js'])writeFileSync(join(out,path),readFileSync('web/'+path,'utf8').replaceAll('__VERSION__',version).replaceAll('__GOOGLE_CLIENT_ID__',client))
  writeFileSync(join(out,name),zip)
  writeFileSync(join(out,'index.html'),page)
 }
