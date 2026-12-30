@@ -31,3 +31,13 @@ for(const [provider,origin] of Object.entries({ChatGPT:'https://chatgpt.com/*',C
   }catch{toggle.checked=false;await chrome.storage.local.set({[key]:false});document.getElementById('state').textContent='Permission unavailable or registration failed.'}
  }
 }
+
+const plan=document.getElementById('plan')
+chrome.storage.local.get('planEnabled').then(data=>plan.checked=data.planEnabled!==false)
+plan.onchange=()=>chrome.storage.local.set({planEnabled:plan.checked})
+document.getElementById('forget').onclick=async()=>{
+ if(confirm('Clear browser quota history? Desktop records and pending deliveries are separate.')){
+  await chrome.storage.local.remove('planHistory')
+  document.getElementById('state').textContent='Cleared. Pause tracking to stop new readings.'
+ }
+}

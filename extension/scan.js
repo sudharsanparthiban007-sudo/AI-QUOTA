@@ -13,6 +13,7 @@ function scan(provider,preview){
   return bytes?{low:Math.ceil(bytes/5),high:Math.ceil(bytes/2)}:null
  }
  if(provider==='Claude'&&!/^\/settings\/usage\/?$/.test(location.pathname))return null
+ if(provider==='ChatGPT'&&location.pathname.endsWith('/settings/usage'))return null
  const matches=[]
  for(const el of document.querySelectorAll(selectors)){
   if(!el.getClientRects().length||!el.checkVisibility({visibilityProperty:true,opacityProperty:true}))continue

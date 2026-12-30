@@ -32,5 +32,8 @@
   "extension/popup.js",
   "extension/scan.js",
   "extension/watch.js",
-  "extension/worker.js"
+  "extension/worker.js",
+  "extension/codex.js",
+  "extension/plan-worker.js",
+  "extension/plan-panel.js"
 ]

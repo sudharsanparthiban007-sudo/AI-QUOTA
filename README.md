@@ -1,4 +1,4 @@
-# Limitly 3.13 for Windows
+# Limitly 3.14 for Windows
 
 This local-first build uses Node.js 26, SQLite, a Windows .NET Framework helper, and an Edge app window with a browser fallback. It keeps the hosted V2 counter independent. There is no mandatory cloud account. No AI models run locally.
 
@@ -33,3 +33,10 @@ Publish-GitHub.cmd publishes main and all reachable annotated tags to https://gi
 Run build-host.cmd, node launch.js --check, then node --test test.js. Tests include a temporary SQLite ledger, authenticated HTTP, simulated browser and API inputs, Windows credential operations, installation and offline Git recovery. The browser-to-host registration, live provider layouts, actual billing permissions, full visual browser test and clean machine behavior need separate validation. This is a candidate build. Store review, a signed installer, native Tauri/Rust and React migration, and optional LAN synchronization are not included.
 
 Reference endpoints are documented at https://developers.openai.com/api/reference/resources/responses/subresources/input_tokens/methods/count , https://platform.claude.com/docs/en/build-with-claude/token-counting , https://ai.google.dev/api/tokens , https://platform.claude.com/docs/en/manage-claude/usage-cost-api and https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging .
+
+## 3.14 · Shared Codex and ChatGPT allowance
+
+In Brave, Chrome or Edge reload the extension from this release and refresh existing tabs. Open https://chatgpt.com/settings/usage?tab=overview while signed in. Keep that page visible until the plan limits appear. Open the Limitly popup or https://limitly-rho.vercel.app/ in the same profile to view both windows. The dashboard panel is supplied by the extension and does not require a Vercel deployment or a local server. The separate ChatGPT in-app browser does not share Brave extension data.
+
+The English usage page shows a shared allowance. The adapter only matches 5-hour and weekly limit labels with an explicit percentage left, remaining or used. Alerts are displayed at 80, 90 and 95 percent used. The browser keeps up to 500 changes and displays the latest 20. Switch off capture or clear history in extension options. Browser profiles should each use one account. If paired, new readings also go to the Windows app as Codex quota records. The web panel and desktop show last observed data. Reopen or reload Usage to refresh. Countdown timestamps derived from rounded durations are approximate. Expired snapshots need a new reading. No hidden API, cookies or prompt content are used by this adapter.
+

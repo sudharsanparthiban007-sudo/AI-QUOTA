@@ -1,3 +1,4 @@
+if(typeof importScripts==='function')importScripts('plan-worker.js')
 const site='https://limitly-rho.vercel.app/'
 const storage=chrome.storage.local
 

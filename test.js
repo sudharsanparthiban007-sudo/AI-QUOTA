@@ -199,7 +199,10 @@ test('provider adapters support visible percent only, decimal commas, missing an
  const ctx={TextEncoder,location:{pathname:'/settings/usage'},document:{querySelector:()=>el,querySelectorAll:()=>nodes}}
  runInNewContext(readFileSync('extension/scan.js','utf8'),ctx)
  for(const p of ['Claude','Gemini','ChatGPT']){
-  nodes=[el];assert.equal(ctx.scan(p,false).used,41.5)
+  nodes=[el]
+  ctx.location.pathname='/settings/usage'
+  if(p==='ChatGPT'){assert.equal(ctx.scan(p,false),null);ctx.location.pathname='/'}
+  assert.equal(ctx.scan(p,false).used,41.5)
   assert.deepEqual(Object.keys(ctx.scan(p,true)),['low','high'])
   nodes=[el,el];assert.equal(ctx.scan(p,false),null)
   nodes=[];assert.equal(ctx.scan(p,false),null)
@@ -390,4 +393,78 @@ test('legacy V2 data migrates exactly once across restart',()=>{
   db.close()
   for(let i=0;i<2;i++){const l=ledger(file);assert.equal(l.all().length,1);l.close()}
  }finally{rmSync(d,{recursive:true})}
+})
+
+import {observation} from './native.js'
+test('shared plan reads both live label formats, ignores unrelated progress, rejects ambiguous readings',()=>{
+ const ctx={}
+ runInNewContext(readFileSync('extension/codex.js','utf8'),ctx)
+ const now=Date.now()
+ const fixture=['5-hour limit\nResets in 4h 45m\n51% left','Weekly limit\nResets in 6d 23h\n92% left','Vercel has used 0% of its limit 100%']
+ const root={querySelectorAll:s=>s.includes('progressbar')?fixture.map(innerText=>({getClientRects:()=>[1],checkVisibility:()=>true,parentElement:{innerText,querySelector:()=>null}})):[]}
+ const values=ctx.readPlan(root,now)
+ assert.equal(values.length,2);assert.equal(values[0].used,49);assert.equal(values[1].used,8)
+ assert.equal(values[0].reset,now+285*60000);assert.equal(values[1].reset,now+167*3600000)
+ assert.equal(ctx.planRow('Weekly limit 0% left',now).used,100)
+ assert.equal(ctx.planRow('5-hour limit 100% remaining',now).used,0)
+ assert.equal(ctx.planRow('Weekly limit 90% used',now).used,90)
+ assert.equal(ctx.planRow('Weekly limit 101% left',now),null)
+ assert.equal(ctx.planRow('Weekly limit 10% left 5-hour limit 15% left',now),null)
+ assert.equal(ctx.planRow('Weekly limit',now),null)
+ fixture.push('Weekly limit 13% left')
+ assert.equal(ctx.readPlan(root,now).length,1)
+})
+test('Codex worker restricts origin and route, deduplicates and sends distinct SQLite windows',async()=>{
+ const saved={desktop:true}
+ let handle
+ const chrome={storage:{local:{get:async()=>({...saved}),set:async data=>Object.assign(saved,data)}},runtime:{onMessage:{addListener:fn=>handle=fn}}}
+ runInNewContext(readFileSync('extension/plan-worker.js','utf8'),{chrome,crypto,retry(){}})
+ const now=Date.now()
+ const msg={type:'plan',rows:[{metric:'5-hour',used:85,reset:now+3600000},{metric:'Weekly',used:96,reset:now+86400000}]}
+ const sender={frameId:0,origin:'https://chatgpt.com',url:'https://chatgpt.com/settings/usage?tab=overview'}
+ assert.equal(handle(msg,{...sender,url:'https://chatgpt.com/c/test'},()=>{}),undefined)
+ assert.equal(handle(msg,{...sender,frameId:2},()=>{}),undefined)
+ assert.equal(handle({...msg,rows:[{metric:'Weekly',used:-5,reset:null}]},sender,()=>{}),undefined)
+ const send=()=>new Promise(resolve=>handle(msg,sender,resolve))
+ assert.ok(await send());assert.ok(await send())
+ const rows=Object.keys(saved).filter(k=>k.startsWith('send:')).map(k=>observation(saved[k]))
+ assert.equal(rows.length,2);assert.equal(saved.planHistory.length,2)
+ const status=report(rows)
+ assert.deepEqual(status.quotas.map(q=>q.remaining).sort((a,b)=>a-b),[4,15])
+ assert.match(JSON.stringify(status.alerts),/95% alert/);assert.match(JSON.stringify(status.alerts),/80% alert/)
+ assert.equal(report(rows,{},now+2*86400000).quotas.every(q=>q.remaining===null),true)
+ msg.rows[0].used=90;await send()
+ assert.equal(saved.planHistory.length,3)
+ assert.match(JSON.stringify(report([observation(saved['send:'+saved.planHistory[0].id])]).alerts),/90% alert/)
+ saved.planEnabled=false;assert.equal(await send(),false)
+})
+
+
+test('extension dispatch and hosted panel show remaining, countdown and stale reset without the desktop',async()=>{
+ const nodes=[],listeners={},saved={}
+ class Element {
+  constructor(tag){this.tag=tag;this.style={};this.children=[];nodes.push(this)}
+  append(...items){this.children.push(...items)}
+  before(box){this.children.unshift(box)}
+  replaceChildren(){this.children=[]}
+ }
+ const chrome={storage:{onChanged:{addListener:fn=>listeners.update=fn},local:{get:async()=>saved,set:async data=>Object.assign(saved,data)}},
+  runtime:{onMessage:{addListener:fn=>listeners.receive=fn},sendMessage:msg=>new Promise(reply=>listeners.receive(msg,{origin:'https://chatgpt.com',frameId:0,url:'https://chatgpt.com/settings/usage?tab=overview'},reply))}}
+ runInNewContext(readFileSync('extension/plan-worker.js','utf8'),{chrome,crypto})
+ const anchor={getClientRects:()=>[1],checkVisibility:()=>true,parentElement:{innerText:'5-hour limit\nResets in 2h 15m\n9% left',querySelector:()=>null}}
+ const document={addEventListener(){},querySelectorAll:s=>s.includes('progressbar')?[anchor]:[]}
+ runInNewContext(readFileSync('extension/codex.js','utf8'),{window:{},location:{pathname:'/settings/usage'},document,chrome,setInterval(){}})
+ await new Promise(r=>setImmediate(r))
+ assert.equal(saved.planHistory[0].used,91)
+ assert.deepEqual(Object.keys(saved),['planHistory'])
+ const main=new Element('main')
+ runInNewContext(readFileSync('extension/plan-panel.js','utf8'),{chrome,location:{origin:'https://limitly-rho.vercel.app'},document:{createElement:tag=>new Element(tag),querySelector:()=>main},setInterval(){}})
+ await new Promise(r=>setImmediate(r))
+ assert.equal(main.children.length,1)
+ const text=()=>nodes.map(n=>n.textContent).join(' ')
+ assert.match(text(),/9% left/);assert.match(text(),/90% alert/);assert.match(text(),/2h 15m/);assert.match(text(),/Weekly · Unknown/)
+ saved.planHistory[0].reset=Date.now()-1
+ listeners.update({planHistory:{}})
+ await new Promise(r=>setImmediate(r))
+ assert.match(text(),/Refresh after reset/)
 })

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Limitly - Local AI usage",
-  "version": "3.13.0",
+  "version": "3.14.0",
   "permissions": [
     "storage",
     "alarms",
@@ -23,7 +23,8 @@
         "https://chatgpt.com/*"
       ],
       "js": [
-        "counter.js"
+        "counter.js",
+        "codex.js"
       ]
     },
     {
@@ -31,7 +32,8 @@
         "https://limitly-rho.vercel.app/*"
       ],
       "js": [
-        "dashboard.js"
+        "dashboard.js",
+        "plan-panel.js"
       ]
     }
   ],

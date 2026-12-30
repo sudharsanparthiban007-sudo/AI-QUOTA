@@ -4,7 +4,7 @@ const fmt=x=>x==null?'Unknown':Number(x.toPrecision(6)).toString()
 const stamp=t=>t?new Date(t).toLocaleString():'Unknown'
 if(location.hash){sessionStorage.key=location.hash.slice(1);history.replaceState(null,'','/')}
 const pages=['Overview','Providers','Usage','Prompt Meter','Costs','Images','Analytics','Alerts','Team','Settings']
-const services=['ChatGPT','Claude','Gemini','Antigravity'],media=['Generation','Edit','Upload','Analysis'],metrics=['Messages','Credits','Tokens',...media]
+const services=['ChatGPT','Claude','Gemini','Antigravity','Codex'],media=['Generation','Edit','Upload','Analysis'],metrics=['Messages','Credits','Tokens',...media]
 let page='Overview',rows=[],all=[],report,filter={},metric='Messages',period='Daily',serial=0
 const defaults={profile:'Personal',provider:'ChatGPT',account:'Default',model:'Default'}
 function tell(s,bad=false){$('message').className=bad?'error':'';$('message').textContent=s}
@@ -39,7 +39,7 @@ function timeline(items){
 const historyOf=(...kinds)=>timeline(rows.filter(r=>kinds.includes(r.kind)))
 const warnings=()=>report.alerts.map(([r,msg])=>'<p class="warn">'+esc(identity(r))+' · '+esc(msg)+' · '+stamp(r.time)+'</p>').join('')||'<p>No current warnings from recorded data.</p>'
 const totals=t=>Object.entries(t).map(([k,v])=>'<p>'+esc(k)+' <b>'+fmt(v)+'</b></p>').join('')||'No costs recorded'
-const quotas=()=>cards(report.quotas.map(r=>card(identity(r),'<strong>'+fmt(r.remaining)+'</strong>'+esc(r.metric)+' remaining'+(r.pct!==null&&!r.expired?'<progress max="100" value="'+Math.min(100,r.pct)+'"></progress>':'')+'<p>'+r.used+' used of '+(r.limit??'unknown')+'<br>Reset '+stamp(r.reset)+'</p>'+(r.eta?'<p>Estimated exhaustion '+stamp(r.eta)+' · linear trend</p>':''),r.source+' · '+stamp(r.time))))
+const quotas=()=>cards(report.quotas.map(r=>card(identity(r),'<strong>'+fmt(r.remaining)+'</strong>'+esc(r.metric)+(r.provider==='Codex'?' shared · % remaining':' remaining')+(r.pct!==null&&!r.expired?'<progress max="100" value="'+Math.min(100,r.pct)+'"></progress>':'')+'<p>'+r.used+' used of '+(r.limit??'unknown')+'<br>Reset '+stamp(r.reset)+'</p>'+(r.eta?'<p>Estimated exhaustion '+stamp(r.eta)+' · linear trend</p>':''),r.source+' · '+stamp(r.time))))
 function render(){
  $('title').textContent=page
  $('date').textContent='LOCAL DATA  /  '+new Date().toLocaleDateString('en-IN',{dateStyle:'medium'})
@@ -54,7 +54,7 @@ function render(){
  let s=''
  switch(page){
  case 'Overview':
-  s=providerCards()+section('Quota snapshots',report.quotas.length?quotas():'Use Providers to enter a limit or pair the extension. Unknown limits stay blank until reported.')+section('Spending by category',totals(report.totals))+section('Warnings',warnings())+section('Latest activity',timeline(rows.slice(0,6)));break
+  s=providerCards()+'<p>Codex shares plan limits with ChatGPT. Open <a target="_blank" rel="noreferrer" href="https://chatgpt.com/settings/usage?tab=overview">Usage settings</a> in the paired browser to refresh.</p>'+section('Quota snapshots',report.quotas.length?quotas():'Use Providers to enter a limit or pair the extension. Unknown limits stay blank until reported.')+section('Spending by category',totals(report.totals))+section('Warnings',warnings())+section('Latest activity',timeline(rows.slice(0,6)));break
  case 'Providers':
   s=section('Choose the active account','The latest setting per provider routes incoming observations. Pause delivery before switching accounts.'+form('Account',field('plan','Plan')+enabled(),'Set account'))+providerCards()+section('Record a quota',quota([...metrics,'Percent'])+'<small>For percentages, enter a limit of 100. Antigravity desktop usage requires manual entry.</small>')+section('Connection history',historyOf('Account','Quota'));break
  case 'Usage':
