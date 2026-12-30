@@ -762,3 +762,15 @@ test('credit labels refresh unchanged zero only while visible and ignore conflic
  context.location.pathname='/settings/usage';now+=60000;await tick()
  assert.equal(seen.length,3)
 })
+
+import {windowsRuntime} from './windows-runtime.js'
+test('Windows runtime handles native ARM, emulation, alternate Edge locations and unsupported Node',()=>{
+ const env={ProgramFiles:'native','ProgramFiles(x86)':'fallback',PROCESSOR_ARCHITECTURE:'ARM64'}
+ const arm=windowsRuntime(env,'arm64',p=>p.startsWith('native'))
+ assert.equal(arm.emulated,false)
+ assert.ok(arm.edge.startsWith('native'))
+ assert.equal(windowsRuntime(env,'x64',()=>false).emulated,true)
+ assert.equal(windowsRuntime(env,'arm64',()=>false).edge,undefined)
+ assert.throws(()=>windowsRuntime(env,'ia32'))
+ assert.match(readFileSync('build-host.cmd','utf8'),/platform:anycpu/i)
+})

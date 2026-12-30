@@ -1,7 +1,6 @@
+import {windowsRuntime} from './windows-runtime.js'
 import {desktop,paths,token} from './desktop.js'
-import {existsSync} from 'node:fs'
 import {spawn} from 'node:child_process'
-import {join} from 'node:path'
 const check=process.argv.includes('--check')
 const config=check?{file:':memory:',secret:token(),port:14769}:paths()
 const session=token()
@@ -17,7 +16,8 @@ server.listen(config.port,'127.0.0.1',async()=>{
  }
  const url=home+'/#'+session
  console.log('Keep this window open. Ctrl+C to stop. Private session link (do not share):',url)
- const edge=join(process.env['ProgramFiles(x86)']||'','Microsoft/Edge/Application/msedge.exe')
- const standalone=existsSync(edge)&&!process.argv.includes('--browser')
+ if(process.argv.includes('--background'))return
+ const {edge}=windowsRuntime()
+ const standalone=!!edge&&!process.argv.includes('--browser')
  spawn(standalone?edge:'explorer.exe',[standalone?'--app='+url:url],{windowsHide:false}).on('error',()=>console.log('Open the private link manually.'))
 })

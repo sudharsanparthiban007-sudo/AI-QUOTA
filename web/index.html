@@ -6,8 +6,8 @@ header,.row{display:flex;align-items:center;justify-content:space-between;gap:10
 <header><span><b>◩</b> Limitly</span><button id=theme>Switch theme</button></header>
 <div class=row><div><h1>AI usage</h1><p>Local activity · Personal targets only</p></div><button class=primary id=add>＋ Log a message</button></div>
 <section id=setup hidden>
-<div class=row><strong style="font-size:18px;letter-spacing:0" id=connection>Connect Limitly v3.25.0</strong>
-<a href="/Limitly-Extension-v3.25.0.zip" download style="color:inherit;font-weight:600">Download extension v3.25.0 (.zip)</a></div>
+<div class=row><strong style="font-size:18px;letter-spacing:0" id=connection>Connect Limitly v4.0.0</strong>
+<a href="/Limitly-Extension-v4.0.0.zip" download style="color:inherit;font-weight:600">Download extension v4.0.0 (.zip)</a></div>
 <details id=guide><summary style="cursor:pointer;margin-top:12px">Set up automatic tracking</summary>
 <ol><li>Extract the ZIP. In Chrome, Brave or Edge, open Extensions and turn on Developer mode.</li>
 <li>Updating? Replace the files in your existing extension folder and click Reload. For a new installation choose Load unpacked and select the folder containing manifest.json.</li>
@@ -48,7 +48,7 @@ document.body.classList.toggle('dark',localStorage.dark==='true')
 $('theme').onclick=()=>localStorage.dark=document.body.classList.toggle('dark')
 const offline=location.origin!=='http://127.0.0.1:14767'
 if(offline){
- document.querySelector('h1 + p').textContent='Limitly v3.25.0 · This browser only · Manual tracking'
+ document.querySelector('h1 + p').textContent='Limitly v4.0.0 · This browser only · Manual tracking'
  $('help').textContent='Merge a Limitly export from your desktop to add missing messages. Your current target stays unchanged. Export before clearing browser data.'
  $('importData').hidden=false
 }
@@ -161,7 +161,7 @@ if(location.origin==='https://limitly-rho.vercel.app'){
   if(!state)return
   const ready=state==='connected'
   $('connection').textContent=ready?'Extension connected':'Sync paused · Check browser storage and reload'
-  document.querySelector('h1 + p').textContent=ready?'Limitly v3.25.0 · Automatic tracking · This browser only':'Limitly v3.25.0 · Counts pending'
+  document.querySelector('h1 + p').textContent=ready?'Limitly v4.0.0 · Automatic tracking · This browser only':'Limitly v4.0.0 · Counts pending'
   if(ready&&!$('guide').dataset.initialized){
    $('guide').open=false
    $('guide').dataset.initialized='true'

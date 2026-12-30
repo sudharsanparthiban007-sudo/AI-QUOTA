@@ -19,6 +19,8 @@
   "extension/credit-label.js",
   "extension/credit-worker.js",
   "launch.js",
+  "windows-runtime.js",
+  "Start-Background.cmd",
   "pair.js",
   "report.js",
   "billing.js",

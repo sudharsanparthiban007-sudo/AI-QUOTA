@@ -1,4 +1,4 @@
-# Limitly 3.25.0 for Windows
+# Limitly 4.0.0 for Windows
 
 This local-first build uses Node.js 26, SQLite, a Windows .NET Framework helper, and an Edge app window with a browser fallback. It keeps the hosted counter independent. There is no mandatory cloud account. No AI models run locally.
 
@@ -24,9 +24,13 @@ Enter a draft, task and output cap. The three values show low, typical and high 
 
 In the Windows app, open Team. Each participant selects a profile, a unique alias and the same local folder synced by a service they trust. Agree on a strong shared passphrase separately. The first writer sets the passphrase for an empty folder. Keep one browser profile per device. Up to 20 device snapshots are supported. The app refreshes once per minute while open. Snapshots include alias, device and event IDs, last sync time, provider and daily activity counts. All passphrase holders can read and modify them. Keep folder membership restricted. Disconnect stops sync but leaves shared files in place. Remove old device snapshots through the folder when needed. No peer rows enter the local ledger.
 
+## Windows 11 ARM64 and background mode
+
+Use Node.js 26 ARM64 on Snapdragon, or x64 on Intel and AMD. The launcher reports the runtime architecture. The native bridge compiles as AnyCPU and requires .NET Framework 4.8.1 on ARM. Run Start-Background.cmd instead of Start-Limitly.cmd to keep the paired desktop receiver running minimized without opening the dashboard. Restore the console for the private dashboard link or press Ctrl+C there to stop. Nothing starts automatically at sign-in. ARM hardware testing is pending.
+
 ## Start
 
-1. Install Node 26 on Windows x64. Git for Windows is needed only for version management and Git tests. Extract the complete release before running it.
+1. Install Node 26 on Windows x64 or Windows 11 ARM64. Git for Windows is needed only for version management and Git tests. Extract the complete release before running it.
 2. Run Start-Limitly.cmd from the project to keep the current extension path. Alternatively, Install-Limitly.cmd creates a versioned copy under %LOCALAPPDATA%\Limitly\releases. Start that copy from its own directory. The Windows .NET Framework compiler builds the helper from source.
 3. Keep the console open. The private session link opens the same dashboard in a regular browser. Do not share the link. Ctrl+C stops the app. Only one version can use port 14767 at once.
 4. Use Providers to set the latest active account per service. Select the correct profile, account and model before enabling the extension. Pending observations are assigned when delivered. Drain the queue before changing accounts. An account pause holds future deliveries.
