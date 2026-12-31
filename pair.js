@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process'
 import {writeFileSync,existsSync} from 'node:fs'
 import {resolve,dirname,join} from 'node:path'
 import {createInterface} from 'node:readline/promises'
-const vendors={Brave:'BraveSoftware\\Brave-Browser',Chrome:'Google\\Chrome',Edge:'Microsoft\\Edge'}
+const vendors={Brave:'Google\\Chrome',Chrome:'Google\\Chrome',Edge:'Microsoft\\Edge'}
 export function registration(browser,id){
  if(!Object.hasOwn(vendors,browser)||!/^[a-p]{32}$/.test(id))throw Error('Invalid browser or extension ID')
  return {key:'HKCU\\Software\\'+vendors[browser]+'\\NativeMessagingHosts\\app.limitly.bridge',

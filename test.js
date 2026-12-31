@@ -334,6 +334,8 @@ import {registration} from './pair.js'
 import {execFileSync} from 'node:child_process'
 test('per-user registration binds one exact browser origin',()=>{
  const r=registration('Brave','c'.repeat(32))
+ assert.equal(r.key,registration('Chrome','c'.repeat(32)).key)
+ assert.equal(r.key.split(String.fromCharCode(92)).slice(2,4).join('/'),'Google/Chrome')
  assert.equal(r.manifest.allowed_origins.length,1)
  assert.match(r.key,/^HKCU/)
  assert.throws(()=>registration('Unknown','*'))
