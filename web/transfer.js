@@ -13,9 +13,9 @@ const transfers=(()=>{
  const num=x=>Number.isFinite(x)&&x>=0&&x<=1e12
  const validTime=t=>Number.isSafeInteger(t)&&t>0&&t<=Date.now()+60000
  function clean(data){
-  if(!validTime(data.time)||!Array.isArray(data.rows)||data.rows.length>40||!Array.isArray(data.totals)||data.totals.length!==5||!data.totals.every(n=>num(n)&&Number.isInteger(n)))throw Error('Invalid snapshot')
+  if(!validTime(data.time)||!Array.isArray(data.rows)||data.rows.length>48||!Array.isArray(data.totals)||data.totals.length!==5||!data.totals.every(n=>num(n)&&Number.isInteger(n)))throw Error('Invalid snapshot')
   const rows=data.rows.map(({name,metric,value,time,reset})=>{
-   if(!names.includes(name)||!['Credits','Weekly','5-hour','Current','Session','Sonnet','Opus','Gemini weekly','Gemini Pro','Gemini Flash','Claude models','GPT-OSS'].includes(metric)||
+   if(!names.includes(name)||!['Credits','Weekly','5-hour','Current','Session','Sonnet','Opus','Gemini weekly','Gemini 5-hour','Claude/GPT weekly','Claude/GPT 5-hour','Gemini Pro','Gemini Flash','Claude models','GPT-OSS'].includes(metric)||
     !validTime(time)||!num(value)||metric!=='Credits'&&value>100||!(reset===null||Number.isSafeInteger(reset)&&reset>0&&reset<=time+8*86400000))throw Error('Invalid reading')
    return {name,metric,value,time,reset}
   })

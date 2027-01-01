@@ -13,7 +13,7 @@ function providerHealth(name,rows,report,now){
    site==='repair'?'Site access missing. Turn this site off and back on in extension options.':
    'Browser off. Enable '+name+' under Read credits and limits during normal use.')
  }
- if(name==='Antigravity'&&report.apps?.antigravity)steps.push('Antigravity found on PATH. Quota detection uses the web app.')
+ if(name==='Antigravity')steps.push(({observed:'CLI quota received.',missing:'Antigravity CLI missing from .gemini/bin.',unavailable:'CLI check failed. Check your CLI sign-in.',unsupported:'No supported percentage rows returned.',pending:'Waiting for the next desktop check.'})[report.agy]||'Enable Antigravity CLI in Desktop quota refresh for independent checks.')
  if(name==='Codex'||name==='Claude'){
   if(report.bridge!=='ready')steps.push('For desktop readings, complete Windows setup above.')
   else{

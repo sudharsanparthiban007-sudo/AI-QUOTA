@@ -1,4 +1,4 @@
-import {localQuota,liveCodex,cachedClaude,appHealth} from './local-quota.js'
+import {localQuota,liveCodex,cachedClaude,appHealth,liveAgy} from './local-quota.js'
 import {readFileSync} from 'node:fs'
 import {validId,record,validate} from './ledger.js'
 export function observation(body){
@@ -30,10 +30,11 @@ export async function relay(input,origin,config){
   if(size>2048||buf.length>size+4)throw Error()
   if(buf.length===size+4){
    const event=JSON.parse(buf.subarray(4).toString())
-   if(event?.type==='app-health'&&Object.keys(event).length===1)return {apps:await appHealth()}
+   if(event?.type==='agy-quota'&&Object.keys(event).length===1)return liveAgy()
+   if(event?.type==='app-health'&&Object.keys(event).length===1)return {apps:await appHealth({...process.env,LIMITLY_CODEX_EXE:config.codexExe||process.env.LIMITLY_CODEX_EXE})}
    if(event?.type==='local-quota'&&Object.keys(event).length===1)return {localCodex:await localQuota()}
    if(event?.type==='provider-quota'&&Object.keys(event).length===1){
-    const [live,local,claude]=await Promise.all([liveCodex().catch(()=>null),localQuota(),cachedClaude()])
+    const [live,local,claude]=await Promise.all([liveCodex(config.codexExe||undefined).catch(()=>null),localQuota(),cachedClaude()])
     return {localCodex:live??local,localClaude:claude}
    }
    observation(event)

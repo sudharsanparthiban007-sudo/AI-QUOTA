@@ -958,3 +958,28 @@ test('background tabs record changes without renewing old labels',async()=>{
   now+=120000;await tick();assert.equal(seen.length,2)
  }
 })
+
+import {agyRows,liveAgy} from './local-quota.js'
+test('Antigravity CLI separates model groups, refuses counts, duplicates and stale errors',async()=>{
+ const sample='Gemini Models | 5-hour | 0% | 4h\n Weekly 80.5% 1d\nClaude and GPT Weekly 90% 3d'
+ assert.deepEqual(agyRows(sample,1).map(r=>[r.metric,r.used]),[['Gemini 5-hour',100],['Gemini weekly',19.5],['Claude/GPT weekly',10]])
+ assert.deepEqual(agyRows('Gemini Weekly 20% used\nGemini Weekly 101%\nGemini Weekly 4 left\nGemini Weekly 10%\nGemini Weekly 40%'),[])
+ const ok=await liveAgy((exe,args,opts,cb)=>{
+  assert.match(exe,/agy\.exe$/);assert.deepEqual(args,['usage']);assert.equal(opts.windowsHide,true)
+  cb(null,sample)
+ })
+ assert.equal(ok.status,'observed')
+ assert.equal((await liveAgy((e,a,o,cb)=>cb({code:'ENOENT'},sample))).status,'missing')
+ assert.equal((await liveAgy((e,a,o,cb)=>cb(null,'sign in'))).status,'unsupported')
+})
+test('Antigravity independent opt-in drops data after disabling and clears failed readings',async()=>{
+ const state={desktop:true},calls=[]
+ const storage={get:async()=>state,set:async x=>Object.assign(state,x),remove:async k=>delete state[k]}
+ const code=readFileSync('extension/worker.js','utf8')
+ const runtime={sendNativeMessage:async(id,msg)=>{calls.push(msg.type);return {status:'observed',rows:[{time:Date.now(),metric:'Gemini weekly',used:0,extra:'omit'}]}}}
+ const sync=runInNewContext(code.slice(code.indexOf('let agySerial='))+'\nsyncAgy',{storage,chrome:{runtime}})
+ await sync();assert.equal(calls.length,0)
+ state.agyLimits=true;await sync();assert.equal(state.localAgy.rows[0].used,0);assert.equal(state.localAgy.rows[0].extra,undefined)
+ runtime.sendNativeMessage=async()=>{throw Error()};await sync();assert.equal(state.localAgy.status,'unavailable');assert.equal(state.localAgy.rows.length,0)
+ state.planEnabled=false;await sync();assert.equal(state.localAgy,undefined)
+})

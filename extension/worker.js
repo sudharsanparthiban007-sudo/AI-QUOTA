@@ -93,6 +93,9 @@ chrome.runtime.onInstalled.addListener(async details=>{
 
 // Direct reads require explicit local configuration and browser opt-in.
 async function syncLocalCodex(){
+ await Promise.allSettled([syncAgy(),syncCodexOnly()])
+}
+async function syncCodexOnly(){
  const enabled=async()=>{
   const {desktop,planEnabled}=await storage.get(['desktop','planEnabled'])
   return desktop&&planEnabled!==false
@@ -117,17 +120,18 @@ if(typeof importScripts==='function'){
  chrome.runtime.onInstalled.addListener(syncLocalCodex)
  chrome.alarms.onAlarm.addListener(a=>{if(a.name==='local-codex')syncLocalCodex()})
  chrome.storage.onChanged.addListener((changes,area)=>{
-  if(area==='local'&&(changes.desktop||changes.planEnabled||changes.directLimits))syncLocalCodex()
+  if(area==='local'&&(changes.desktop||changes.planEnabled||changes.directLimits||changes.agyLimits))syncLocalCodex()
  })
 }
 
 // The dashboard can request diagnostics only through user clicks in the content script.
 async function connectionCheck(){
  const sites={ChatGPT:'chatgpt.com',Gemini:'gemini.google.com',Claude:'claude.ai',Antigravity:'antigravity.google.com'}
- const flags=await storage.get(['desktop','directLimits','planEnabled','localCodex','localClaude',...Object.keys(sites).map(n=>'inline'+n)])
+ const flags=await storage.get(['desktop','directLimits','planEnabled','agyLimits','localAgy','localCodex','localClaude',...Object.keys(sites).map(n=>'inline'+n)])
  const scripts=await chrome.scripting.getRegisteredContentScripts()
  const result={version:chrome.runtime.getManifest().version,desktop:!!flags.desktop,plan:flags.planEnabled!==false,
   direct:!!flags.directLimits,live:!!flags.localCodex?.direct,claudeCache:!!flags.localClaude?.length,sites:{},bridge:'off'}
+ result.agy=flags.agyLimits?(flags.localAgy?.status||"pending"):"off"
  for(const [name,host] of Object.entries(sites)){
   const permission=name==='ChatGPT'||await chrome.permissions.contains({origins:['https://'+host+'/*']})
   result.sites[name]=!flags['inline'+name]?'off':permission&&scripts.some(s=>s.id==='inline'+name.toLowerCase())?'ready':'repair'
@@ -143,4 +147,29 @@ async function connectionCheck(){
   }catch{result.bridge='offline'}
  }
  return result
+}
+
+let agySerial=0
+async function syncAgy(){
+ const serial=++agySerial
+ const enabled=async()=>{
+  const s=await storage.get(['desktop','planEnabled','agyLimits'])
+  return s.desktop&&s.planEnabled!==false&&s.agyLimits
+ }
+ if(!await enabled()){
+  if(serial===agySerial)await storage.remove('localAgy')
+  return
+ }
+ let result
+ try{result=await chrome.runtime.sendNativeMessage('app.limitly.bridge',{type:'agy-quota'})}catch{}
+ const rows=[],metrics=['Gemini weekly','Gemini 5-hour','Claude/GPT weekly','Claude/GPT 5-hour']
+ if(result?.status==='observed'&&Array.isArray(result.rows)){
+  for(const r of result.rows){
+   if(!metrics.includes(r?.metric)||!Number.isFinite(r.used)||r.used<0||r.used>100||
+     !Number.isSafeInteger(r.time)||Math.abs(Date.now()-r.time)>60000||rows.some(x=>x.metric===r.metric))continue
+   rows.push({metric:r.metric,used:r.used,time:r.time,reset:null})
+  }
+ }
+ const status=rows.length?'observed':['missing','unsupported'].includes(result?.status)?result.status:'unavailable'
+ if(await enabled()&&serial===agySerial)await storage.set({localAgy:{status,rows}})
 }

@@ -152,3 +152,33 @@ export async function appHealth(env=process.env,exists=async file=>{
  ])
  return {configured,codex:configured||codex,claude,antigravity}
 }
+
+// Parse only explicit remaining percentages from the agy usage table.
+// Missing limits, counts and unsupported model groups are not percentages.
+import {execFile} from 'node:child_process'
+export function agyRows(text,now=Date.now()){
+ const rows=new Map(),ambiguous=new Set()
+ let group=''
+ for(const raw of text.replace(/\x1b\[[0-9;]*m/g,'').split(/\r?\n/)){
+  const line=raw.replace(/[│|]/g,' ').replace(/\s+/g,' ').trim()
+  const m=/^(?:(Gemini(?: models?)?|Claude(?: and | & | \/ |\/)GPT(?: models?)?) )?(5[- ]hour|5h|weekly|7[- ]day)(?: limit| quota)?\s*:?\s+(\d{1,3}(?:\.\d+)?)%(?:\s+(.*))?$/i.exec(line)
+  if(!m){group='';continue}
+  if(m[1])group=/^gemini/i.test(m[1])?'Gemini':'Claude/GPT'
+  if(!group||+m[3]>100||/\bused\b|%/i.test(m[4]||''))continue
+  const metric=group+(/^5/.test(m[2])?' 5-hour':' weekly')
+  if(rows.has(metric))ambiguous.add(metric)
+  rows.set(metric,{metric,used:Number((100-Number(m[3])).toFixed(3)),time:now,reset:null})
+ }
+ return [...rows.values()].filter(r=>!ambiguous.has(r.metric))
+}
+
+export function liveAgy(run=execFile){
+ const cli=join(homedir(),'.gemini','bin','agy.exe')
+ return new Promise(resolve=>{
+  run(cli,['usage'],{cwd:homedir(),windowsHide:true,timeout:5500,maxBuffer:131072,encoding:'utf8'},(error,out)=>{
+   if(error)return resolve({status:error.code==='ENOENT'?'missing':'unavailable',rows:[]})
+   const rows=agyRows(out)
+   resolve({status:rows.length?'observed':'unsupported',rows})
+  })
+ })
+}

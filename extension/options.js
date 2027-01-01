@@ -92,3 +92,7 @@ notify.onchange=async()=>{
 const directLimits=document.getElementById('directLimits')
 chrome.storage.local.get('directLimits').then(data=>directLimits.checked=!!data.directLimits)
 directLimits.onchange=()=>chrome.storage.local.set({directLimits:directLimits.checked})
+
+const agyLimits=document.getElementById('agyLimits')
+chrome.storage.local.get('agyLimits').then(data=>agyLimits.checked=!!data.agyLimits)
+agyLimits.onchange=()=>chrome.storage.local.set({agyLimits:agyLimits.checked})
