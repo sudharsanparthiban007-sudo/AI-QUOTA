@@ -947,3 +947,14 @@ test('wizard checks pairing only when enabled and filters native metadata',async
  chrome.runtime.sendNativeMessage=async()=>{throw Error()}
  assert.equal((await check()).bridge,'offline')
 })
+test('background tabs record changes without renewing old labels',async()=>{
+ for(const label of ['Weekly 60% left','Current session 60% left','Current usage 60% left','Gemini Pro 60% left']){
+  let tick,now=1000,labels=[label,'AI credits left: 3']
+  const seen=[],document={hidden:true,addEventListener(){},querySelectorAll:()=>labels.map(innerText=>({innerText,getAttribute(){},closest:()=>false,getClientRects:()=>[1],checkVisibility:()=>true}))}
+  runInNewContext(readFileSync('extension/credit-label.js','utf8'),{window:{},document,location:{pathname:'/app'},setInterval:f=>tick=f,Date:{now:()=>now},chrome:{runtime:{id:'test',sendMessage:async msg=>{seen.push(msg);return true}}}})
+  now+=120000;await tick();assert.equal(seen.length,0)
+  labels=[label.replace('60','50'),'AI credits left: 0'];await tick()
+  assert.equal(seen[0].rows[0].used,50);assert.equal(seen[1].amount,0)
+  now+=120000;await tick();assert.equal(seen.length,2)
+ }
+})

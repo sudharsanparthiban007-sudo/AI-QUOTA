@@ -1,4 +1,4 @@
-# Limitly 5.0.0 for Windows
+# Limitly 5.1.0 for Windows
 
 This local-first build uses Node.js 26, SQLite, a Windows .NET Framework helper, and an Edge app window with a browser fallback. It keeps the hosted counter independent. There is no mandatory cloud account. No AI models run locally.
 
@@ -93,3 +93,5 @@ Use the updated Windows bridge and extension, enable Windows pairing, plan track
 
 - Codex requires a signed-in official CLI. Set the user environment variable LIMITLY_CODEX_EXE to its absolute codex.exe path. The bridge uses app-server account/rateLimits/read and falls back to timestamped local sessions if unavailable.
 - Claude Code can run node "D:/ai quota/local-quota.js" --claude as its statusLine command (adjust the path to your installation). This replaces the displayed status line if configured. It saves only reported usage percentages, reset times and the observation time under ~/.limitly/claude.json. Remove the command and that file to stop collection. The bridge reads this file only with desktop refresh enabled.
+
+With normal-use monitoring enabled, already-open background tabs can report changed quota controls. Unchanged hidden labels do not renew timestamps. Sleeping tabs may pause updates. Closed tabs cannot supply data.

@@ -37,19 +37,22 @@ function creditLabel(root,labels=[]){
 if(typeof window!=='undefined')(()=>{
  if(window.limitlyCreditsStarted)return
  window.limitlyCreditsStarted=true
- let signature="",reported=0
+ let baseline=false,signature="",reported=0
  let last=null,seen=0,busy=false
  async function sample(){
-  if(busy||document.hidden||!chrome.runtime?.id||/\/usage(?:\/|$)/.test(location.pathname))return
+  if(busy||!chrome.runtime?.id||/\/usage(?:\/|$)/.test(location.pathname))return
+  const hidden=document.hidden
   const labels=[],amount=creditLabel(document,labels)
   const rows=visibleLimits(labels),key=JSON.stringify(rows)
-  if(rows.length&&(key!==signature||Date.now()-reported>=60000)){
+  if(hidden&&!baseline){baseline=true;signature=key;last=amount;return}
+  baseline=true
+  if(rows.length&&(key!==signature||!hidden&&Date.now()-reported>=60000)){
    busy=true
    try{if(await chrome.runtime.sendMessage({type:'normal-limits',rows})){signature=key;reported=Date.now()}}catch{}finally{busy=false}
   }
-  if(!rows.length)signature=''
-  if(amount===null){last=null;return}
-  if(last===amount&&Date.now()-seen<60000)return
+  if(!rows.length&&!hidden)signature=''
+  if(amount===null){if(!hidden)last=null;return}
+  if(last===amount&&(hidden||Date.now()-seen<60000))return
   busy=true
   try{if(await chrome.runtime.sendMessage({type:'credit-label',amount})){last=amount;seen=Date.now()}}catch{}finally{busy=false}
  }
